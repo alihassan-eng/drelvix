@@ -1,0 +1,288 @@
+import { chromium } from 'playwright-core';
+
+export interface ViewportAuditResult {
+  label: string;
+  width: number;
+  height: number;
+  hasHorizontalOverflow: boolean;
+  scrollWidth: number;
+  crampedTapTargets: number;
+  tinyTextNodes: number;
+  hasAboveFoldCta: boolean;
+  ctaTypeChecked: 'HOME_ACTION' | 'DIRECT_PURCHASE';
+  screenshotBase64: string;
+}
+
+export interface XrayTelemetry {
+  targetUrl: string;
+  finalUrl: string;
+  httpStatus: number;
+  detectedStack: string[];
+  timing: { ttfbMs: number; domContentLoadedMs: number; loadEventMs: number; totalRequests: number };
+  securityHeaders: {
+    strictTransportSecurity: boolean;
+    contentSecurityPolicy: boolean;
+    metaContentSecurityPolicy: boolean;
+    xFrameOptions: boolean;
+    xContentTypeOptions: boolean;
+    permissionsPolicy: boolean;
+    wildcardCors: boolean;
+  };
+  siteHealth: {
+    hasRobotsTxt: boolean;
+    hasSitemapXml: boolean;
+    exposedSecretsCount: number;
+    exposedSecretHints: string[];
+    brokenSampleLinks: Array<{ href: string; status: number }>;
+    brokenFormsCount: number;
+    checkoutFlowIssue: string | null;
+  };
+  runtimeErrors: {
+    pageErrors: string[];
+    consoleErrors: string[];
+    failedNetworkRequests: Array<{ url: string; status: number; isFirstParty: boolean }>;
+  };
+  domAndSeo: {
+    title: string;
+    hasMetaDescription: boolean;
+    metaDescriptionLength: number;
+    h1Count: number;
+    hasOgImage: boolean;
+    hasFavicon: boolean;
+    totalImages: number;
+    brokenImagesCount: number;
+    imagesMissingAlt: number;
+    missingAltImageUrls: string[];
+    largeImages: Array<{ src: string; sizeKb: number }>;
+    hasHorizontalOverflow: boolean;
+    scrollWidth: number;
+    viewportWidth: number;
+  };
+  viewports: ViewportAuditResult[];
+  screenshotBase64: string;
+}
+
+export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
+  const targetUrl = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
+  const parsedUrl = new URL(targetUrl);
+  const originUrl = parsedUrl.origin;
+  const targetHost = parsedUrl.hostname.replace(/^www\./, '');
+
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.LD_PRELOAD;
+  delete cleanEnv.LD_LIBRARY_PATH;
+  delete cleanEnv.NODE_OPTIONS;
+
+  const rawBrowserless = process.env.BROWSERLESS_URL?.trim();
+  const browserlessEndpoint = rawBrowserless
+    ? rawBrowserless.startsWith('ws') ? rawBrowserless : `wss://production-sfo.browserless.io?token=${rawBrowserless}`
+    : undefined;
+
+  const browser = browserlessEndpoint
+    ? await chromium.connectOverCDP(browserlessEndpoint)
+    : await chromium.launch({ headless: true, env: cleanEnv, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    });
+
+    const page = await context.newPage();
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    const failedNetworkRequests: Array<{ url: string; status: number; isFirstParty: boolean }> = [];
+    const largeImages: Array<{ src: string; sizeKb: number }> = [];
+    let totalRequests = 0;
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+    page.on('request', () => { totalRequests++; });
+    page.on('response', async (response) => {
+      try {
+        const status = response.status();
+        if (status >= 400 && failedNetworkRequests.length < 15) {
+          let isFirstParty = false;
+          try {
+            const reqHost = new URL(response.url()).hostname.replace(/^www\./, '');
+            isFirstParty = reqHost === targetHost || reqHost.endsWith(`.${targetHost}`);
+          } catch {}
+          failedNetworkRequests.push({ url: response.url().slice(0, 120), status, isFirstParty });
+        }
+        if (response.request().resourceType() === 'image') {
+          const contentLength = Number(response.headers()['content-length'] || 0);
+          if (contentLength > 500 * 1024) largeImages.push({ src: response.url().slice(0, 120), sizeKb: Math.round(contentLength / 1024) });
+        }
+      } catch {}
+    });
+
+    const mainResponse = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
+    await page.waitForTimeout(1200);
+    const headers = mainResponse ? mainResponse.headers() : {};
+
+    const timing = await page.evaluate(() => {
+      const entries = performance.getEntriesByType('navigation');
+      const nav = entries.length > 0 ? (entries[0] as PerformanceNavigationTiming) : undefined;
+      if (!nav) return { ttfbMs: 0, domContentLoadedMs: 0, loadEventMs: 0 };
+      return {
+        ttfbMs: Math.max(0, Math.round(nav.responseStart - nav.requestStart)),
+        domContentLoadedMs: Math.max(0, Math.round(nav.domContentLoadedEventEnd - nav.startTime)),
+        loadEventMs: Math.max(0, Math.round(nav.loadEventEnd - nav.startTime)),
+      };
+    });
+
+    const domData = await page.evaluate(() => {
+      const html = document.documentElement.innerHTML;
+      const stack: string[] = [];
+      if (document.getElementById('__NEXT_DATA__') || html.includes('/_next/')) stack.push('Next.js');
+      if (html.includes('wp-content') || html.includes('wp-includes')) stack.push('WordPress');
+      if (html.includes('shopify')) stack.push('Shopify');
+      if (html.includes('webflow')) stack.push('Webflow');
+      if (stack.length === 0) stack.push('Custom HTML / React');
+
+      const metaCsp = Boolean(document.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+      const secretPatterns = [
+        { label: 'Stripe Secret Key (sk_live)', regex: /sk_live_[0-9a-zA-Z]{16,}/ },
+        { label: 'OpenAI API Key (sk-)', regex: /sk-[a-zA-Z0-9]{20,}/ },
+        { label: 'AWS Access Key (AKIA)', regex: /AKIA[0-9A-Z]{16}/ },
+      ];
+      const exposedSecretHints = secretPatterns.filter((sp) => sp.regex.test(html)).map((sp) => sp.label);
+
+      const title = document.title || '';
+      const metaDesc = document.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+      const h1Count = document.querySelectorAll('h1').length;
+      const ogImage = document.querySelector('meta[property="og:image"]')?.getAttribute('content');
+      const favicon = document.querySelector('link[rel*="icon"]')?.getAttribute('href');
+
+      const imgs = Array.from(document.querySelectorAll('img'));
+      const brokenImagesCount = imgs.filter((img) => img.complete && img.naturalWidth === 0 && Boolean(img.getAttribute('src'))).length;
+      const missingAltImgs = imgs.filter((img) => !img.hasAttribute('alt') || img.alt.trim() === '');
+      const missingAltImageUrls = missingAltImgs.map((img) => img.getAttribute('src') || img.currentSrc || '').filter(Boolean).slice(0, 5).map((src) => src.slice(0, 120));
+
+      const forms = Array.from(document.querySelectorAll('form'));
+      const brokenFormsCount = forms.filter((f) => f.querySelectorAll('input, textarea, select').length === 0 || !f.querySelector('button, input[type="submit"]')).length;
+
+      const anchorHrefs = Array.from(document.querySelectorAll('a[href]')).map((a) => (a as HTMLAnchorElement).href).filter((href) => href.startsWith(window.location.origin) && !href.includes('#')).slice(0, 4);
+      const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(window.location.pathname);
+      let checkoutFlowIssue: string | null = null;
+      const purchaseButtons = Array.from(document.querySelectorAll('button, a')).filter((el) => /(add to cart|buy now|checkout|order now)/i.test((el.textContent || '').trim()));
+      if (isProductOrPricingPage && purchaseButtons.length === 0) {
+        checkoutFlowIssue = 'Product/Pricing page lacks a clear Add to Cart, Buy, or Checkout button.';
+      } else if (purchaseButtons.length > 0) {
+        const disabledBtn = purchaseButtons.find((b) => (b as HTMLButtonElement).disabled || b.getAttribute('aria-disabled') === 'true');
+        if (disabledBtn) checkoutFlowIssue = `Primary purchase button ("${(disabledBtn.textContent || '').trim()}") is disabled on mobile.`;
+      }
+
+      return {
+        detectedStack: stack, metaCsp, exposedSecretHints, title,
+        hasMetaDescription: metaDesc.trim().length > 0, metaDescriptionLength: metaDesc.trim().length,
+        h1Count, hasOgImage: Boolean(ogImage && ogImage.trim().length > 0), hasFavicon: Boolean(favicon && favicon.trim().length > 0),
+        totalImages: imgs.length, brokenImagesCount, imagesMissingAlt: missingAltImgs.length, missingAltImageUrls,
+        brokenFormsCount, anchorHrefs: Array.from(new Set(anchorHrefs)), checkoutFlowIssue,
+      };
+    });
+
+    const checkHead = async (url: string) => {
+      try { const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(3500) }); return res.status; } catch { return 0; }
+    };
+    const priorityPages = domData.anchorHrefs.filter((h) => /(pricing|shop|product|checkout|cart|contact|book|service)/i.test(h)).slice(0, 2);
+    const [robotsStatus, sitemapStatus, ...linkStatuses] = await Promise.all([
+      checkHead(`${originUrl}/robots.txt`),
+      checkHead(`${originUrl}/sitemap.xml`),
+      ...domData.anchorHrefs.map((href) => checkHead(href)),
+    ]);
+    const brokenSampleLinks = domData.anchorHrefs.map((href, i) => ({ href, status: linkStatuses[i] ?? 200 })).filter((item) => item.status === 404 || item.status >= 500);
+
+    const viewportConfigs = [
+      { label: 'Compact Android (360×800)', width: 360, height: 800 },
+      { label: 'iPhone 14 / 15 (390×844)', width: 390, height: 844 },
+      { label: 'iPhone Pro Max (430×932)', width: 430, height: 932 },
+    ];
+
+    const viewports: ViewportAuditResult[] = [];
+    for (const vp of viewportConfigs) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(250);
+      const vpMetrics = await page.evaluate(() => {
+        const scrollWidth = document.documentElement.scrollWidth;
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+        const interactive = Array.from(document.querySelectorAll('a, button, input[type="submit"]')).filter((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && rect.top < viewportHeight * 1.5;
+        });
+        let crampedTapTargets = 0;
+        for (let i = 0; i < Math.min(interactive.length, 30); i++) {
+          const r1 = interactive[i].getBoundingClientRect();
+          if (r1.height < 32 && r1.width < 40) crampedTapTargets++;
+        }
+        const textNodes = Array.from(document.querySelectorAll('p, span, a, button, li')).slice(0, 60);
+        let tinyTextNodes = 0;
+        for (const node of textNodes) {
+          const fontSize = parseFloat(window.getComputedStyle(node).fontSize || '14');
+          if (fontSize < 11.5 && (node.textContent || '').trim().length > 3) tinyTextNodes++;
+        }
+        const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(window.location.pathname);
+        const aboveFoldActions = interactive.filter((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < 0 || rect.top > viewportHeight) return false;
+          const txt = (el.textContent || '').trim();
+          if (isProductOrPricingPage) return /(add to cart|buy|checkout|book|order|subscribe)/i.test(txt);
+          return /(shop now|order|book|sign up|get started|start|try|buy|explore|view|demo|contact|audit)/i.test(txt);
+        });
+        return {
+          hasHorizontalOverflow: scrollWidth > viewportWidth + 2, scrollWidth, crampedTapTargets, tinyTextNodes,
+          hasAboveFoldCta: aboveFoldActions.length > 0,
+          ctaTypeChecked: isProductOrPricingPage ? ('DIRECT_PURCHASE' as const) : ('HOME_ACTION' as const),
+        };
+      });
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(800);
+      await page.evaluate((h) => {
+        document.querySelectorAll('*').forEach((el) => {
+          const st = window.getComputedStyle(el);
+          if (st.minHeight && st.minHeight.includes('px') && parseFloat(st.minHeight) > h) {
+            (el as HTMLElement).style.minHeight = h + 'px';
+          }
+        });
+      }, vp.height);
+      const shot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true });
+      viewports.push({ label: vp.label, width: vp.width, height: vp.height, ...vpMetrics, screenshotBase64: `data:image/jpeg;base64,${shot.toString('base64')}` });
+    }
+
+    const primaryVp = viewports[1] ?? viewports[0];
+    return {
+      targetUrl, finalUrl: page.url(), httpStatus: mainResponse ? mainResponse.status() : 0, detectedStack: domData.detectedStack,
+      timing: { ...timing, totalRequests },
+      securityHeaders: {
+        strictTransportSecurity: Boolean(headers['strict-transport-security']),
+        contentSecurityPolicy: Boolean(headers['content-security-policy']),
+        metaContentSecurityPolicy: domData.metaCsp,
+        xFrameOptions: Boolean(headers['x-frame-options']),
+        xContentTypeOptions: Boolean(headers['x-content-type-options']),
+        permissionsPolicy: Boolean(headers['permissions-policy']),
+        wildcardCors: headers['access-control-allow-origin'] === '*',
+      },
+      siteHealth: {
+        hasRobotsTxt: robotsStatus === 200, hasSitemapXml: sitemapStatus === 200,
+        exposedSecretsCount: domData.exposedSecretHints.length, exposedSecretHints: domData.exposedSecretHints,
+        brokenSampleLinks, brokenFormsCount: domData.brokenFormsCount, checkoutFlowIssue: domData.checkoutFlowIssue,
+      },
+      runtimeErrors: { pageErrors: pageErrors.slice(0, 10), consoleErrors: consoleErrors.slice(0, 10), failedNetworkRequests },
+      domAndSeo: {
+        title: domData.title, hasMetaDescription: domData.hasMetaDescription, metaDescriptionLength: domData.metaDescriptionLength,
+        h1Count: domData.h1Count, hasOgImage: domData.hasOgImage, hasFavicon: domData.hasFavicon,
+        totalImages: domData.totalImages, brokenImagesCount: domData.brokenImagesCount,
+        imagesMissingAlt: domData.imagesMissingAlt, missingAltImageUrls: domData.missingAltImageUrls, largeImages,
+        hasHorizontalOverflow: primaryVp.hasHorizontalOverflow, scrollWidth: primaryVp.scrollWidth, viewportWidth: primaryVp.width,
+      },
+      viewports,
+      screenshotBase64: JSON.stringify({ primary: primaryVp.screenshotBase64, viewports }),
+    };
+  } finally {
+    await browser.close();
+  }
+}
