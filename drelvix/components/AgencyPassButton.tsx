@@ -21,7 +21,7 @@ export function AgencyPassButton({
   useEffect(() => {
     const token = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
     if (!token) {
-      console.warn('[WebXray Paddle] NEXT_PUBLIC_PADDLE_CLIENT_TOKEN is missing in this environment.');
+      console.warn('[Drelvix Paddle] NEXT_PUBLIC_PADDLE_CLIENT_TOKEN is missing in this environment.');
       return;
     }
 
@@ -42,14 +42,14 @@ export function AgencyPassButton({
         if (paddleInstance) setPaddle(paddleInstance);
       })
       .catch((err) => {
-        console.warn('[WebXray Paddle] Init error:', err);
+        console.warn('[Drelvix Paddle] Init error:', err);
       });
   }, []);
 
   const handleCheckout = () => {
     const agencyPriceId = process.env.NEXT_PUBLIC_PADDLE_AGENCY_PRICE_ID;
     if (!agencyPriceId) {
-      console.warn('[WebXray Paddle] NEXT_PUBLIC_PADDLE_AGENCY_PRICE_ID is missing.');
+      console.warn('[Drelvix Paddle] NEXT_PUBLIC_PADDLE_AGENCY_PRICE_ID is missing.');
     }
 
     if (paddle && agencyPriceId) {
@@ -63,7 +63,7 @@ export function AgencyPassButton({
         });
         return;
       } catch (err) {
-        console.warn('[WebXray Paddle] Checkout open error:', err);
+        console.warn('[Drelvix Paddle] Checkout open error:', err);
       }
     }
 

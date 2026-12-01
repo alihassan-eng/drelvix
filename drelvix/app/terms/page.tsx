@@ -4,9 +4,9 @@ export default function TermsPage() {
       <h1 className="text-3xl font-bold text-white">Terms of Service</h1>
       <p className="mt-2 text-xs text-slate-400">Last updated: November 2026</p>
       <div className="mt-6 space-y-4 text-sm leading-relaxed">
-        <p>Welcome to WebXray. By accessing or using our website diagnostic platform, you agree to be bound by these Terms of Service.</p>
+        <p>Welcome to Drelvix. By accessing or using our website diagnostic platform, you agree to be bound by these Terms of Service.</p>
         <h2 className="text-lg font-semibold text-white">1. Services Provided</h2>
-        <p>WebXray provides automated mobile viewport diagnostics, performance, security header, and SEO audits, along with digital code remediation guides ($29 one-time unlock) and optional custom engineering services ($499+).</p>
+        <p>Drelvix provides automated mobile viewport diagnostics, performance, security header, and SEO audits, along with digital code remediation guides ($29 one-time unlock) and optional custom engineering services ($499+).</p>
         <h2 className="text-lg font-semibold text-white">2. Authorized Use</h2>
         <p>You agree to only scan websites you own or have legitimate business interest in analyzing, and not to abuse our scanning infrastructure.</p>
         <h2 className="text-lg font-semibold text-white">3. Payments &amp; Billing</h2>

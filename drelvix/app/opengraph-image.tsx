@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'WebXray — 30s Mobile Website & Code Diagnostics';
+export const alt = 'Drelvix — 30s Mobile Website & Code Diagnostics';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -33,7 +33,7 @@ export default function OpenGraphImage() {
             }}
           />
           <span style={{ fontSize: '46px', fontWeight: 900, letterSpacing: '-0.02em' }}>
-            WebXray
+            Drelvix
           </span>
         </div>
 
@@ -67,7 +67,7 @@ export default function OpenGraphImage() {
             color: '#94a3b8',
           }}
         >
-          <span>webxray-virid.vercel.app</span>
+          <span>drelvix.com</span>
           <span style={{ color: '#34d399' }}>Free X-Ray Audit →</span>
         </div>
       </div>

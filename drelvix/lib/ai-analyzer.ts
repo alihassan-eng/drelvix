@@ -24,24 +24,43 @@ const AuditReportSchema = z.object({
 });
 
 export type AiAuditReport = z.infer<typeof AuditReportSchema>;
-const FALLBACK_MODELS = ['gemini-3.8-flash'] as const;
+const FALLBACK_MODELS = ['gemini-2.5-flash'] as const;
 
 export async function analyzeTelemetryWithAI(telemetry: XrayTelemetry): Promise<AiAuditReport> {
-  const { screenshotBase64: _ignored, ...rest } = telemetry;
   const cleanTelemetry = {
-    ...rest,
-    viewports: rest.viewports?.map(({ screenshotBase64: _vpShot, ...vpRest }) => vpRest),
+    scanMode: telemetry.scanMode,
+    targetUrl: telemetry.targetUrl,
+    finalUrl: telemetry.finalUrl,
+    httpStatus: telemetry.httpStatus,
+    detectedStack: telemetry.detectedStack,
+    timing: telemetry.timing,
+    securityHeaders: telemetry.securityHeaders,
+    siteHealth: telemetry.siteHealth,
+    runtimeErrors: telemetry.runtimeErrors,
+    domAndSeo: telemetry.domAndSeo,
+    pagesAudited: telemetry.pagesAudited,
+    viewports: telemetry.viewports?.map((vp) => ({
+      label: vp.label,
+      width: vp.width,
+      height: vp.height,
+      hasHorizontalOverflow: vp.hasHorizontalOverflow,
+      scrollWidth: vp.scrollWidth,
+      crampedTapTargets: vp.crampedTapTargets,
+      tinyTextNodes: vp.tinyTextNodes,
+      hasAboveFoldCta: vp.hasAboveFoldCta,
+      ctaTypeChecked: vp.ctaTypeChecked,
+    })),
   };
 
-  const prompt = `You are a Principal Frontend, Conversion & Web Security Architect at Drelvix auditing a live business website.
-Analyze the following mobile telemetry collected across 3 mobile viewports (360px, 390px, 430px) and generate an honest diagnostic report:
+  const prompt = `You are a Principal Frontend, Backend API & Web Security Architect at Drelvix performing an enterprise-grade audit.
+Analyze the following mobile telemetry collected across 3 mobile viewports (360px, 390px, 430px) and audited funnel pages:
 
 ${JSON.stringify(cleanTelemetry, null, 2)}
 
 Rules:
-1. Prioritize VISIBLE REVENUE & CONVERSION KILLERS FIRST (UI_UX & PERFORMANCE issues like horizontal overflow across 360px/390px/430px, missing above-the-fold CTA, broken checkout/forms, broken 404 links, runtime JS crashes, broken images, slow mobile load > 2.5s) before security headers.
+1. Prioritize CRITICAL REVENUE, BACKEND API & CONVERSION KILLERS FIRST (exposed API secrets, HTTP 5xx backend failures, horizontal overflow across 360px/390px/430px, missing above-the-fold CTA, broken checkout/forms, inner page failures in pagesAudited, runtime JS crashes, slow mobile load > 2.5s) before security headers.
 2. Context-Aware CTA Rule: If ctaTypeChecked is "HOME_ACTION", check general action buttons (Shop Now, Order, Book, Sign Up, Get Started). If "DIRECT_PURCHASE", check Add to Cart, Buy, or Checkout buttons.
-3. If ANY visible UI breakage, broken checkout/form, JS error, slow mobile load > 2500ms, or missing security header exists, overallScore MUST be between 48 and 72.
+3. If ANY visible UI breakage, backend API error, exposed secret, inner page error, broken checkout/form, JS error, slow mobile load > 2500ms, or missing security header exists, overallScore MUST be between 48 and 72.
 4. Only report real issues found in the telemetry. Match "technicalFix" strictly to "detectedStack".`;
 
   for (const modelId of FALLBACK_MODELS) {
@@ -60,13 +79,41 @@ Rules:
   }
   return buildFallbackReport(telemetry);
 }
-
 function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
   const issues: AiAuditReport['issues'] = [];
-  const stackLabel = Array.isArray(t.detectedStack) ? t.detectedStack.join(', ') || 'Static HTML' : t.detectedStack || 'Static HTML';
+  const stackLabel = Array.isArray(t.detectedStack)
+    ? t.detectedStack.join(', ') || 'Static HTML'
+    : t.detectedStack || 'Static HTML';
   const isNextJs = /next\.?js/i.test(stackLabel);
-  const isWordPress = /wordpress/i.test(stackLabel);
 
+  // 1. Critical Security: Exposed Live API Keys in Frontend Bundle
+  if ((t.siteHealth?.exposedSecretsCount ?? 0) > 0) {
+    const firstSecret = t.siteHealth.exposedSecretHints.at(0) ?? 'Private API Secret';
+    issues.push({
+      id: 'sec-exposed-secrets',
+      category: 'SECURITY',
+      severity: 'CRITICAL',
+      title: `Exposed Secret Key in Public Code (${firstSecret})`,
+      businessImpact: `A private key (${firstSecret}) is visible in your public HTML/JS bundle, allowing attackers to hijack billing or cloud accounts.`,
+      technicalFix: `/* Move ${firstSecret} strictly to server-side .env variables and rotate the compromised key immediately */`,
+    });
+  }
+
+  // 2. Backend & API Server Failures (HTTP 500/502/503/4xx)
+  const failedApis = (t.runtimeErrors?.failedNetworkRequests ?? []).filter((r) => r.isFirstParty && r.status >= 400);
+  if (failedApis.length > 0) {
+    const firstApi = failedApis.at(0)!;
+    issues.push({
+      id: 'backend-api-failure',
+      category: 'PERFORMANCE',
+      severity: 'CRITICAL',
+      title: `Backend API / Endpoint Failing (HTTP ${firstApi.status})`,
+      businessImpact: `First-party endpoint "${firstApi.url}" returned HTTP ${firstApi.status}, breaking dynamic data, login, or checkout submission.`,
+      technicalFix: `/* Inspect server logs for ${firstApi.url} and add proper database/API error handling */`,
+    });
+  }
+
+  // 3. Mobile Horizontal Screen Clipping
   const overflowingViewports = (t.viewports ?? []).filter((v) => v.hasHorizontalOverflow);
   if (overflowingViewports.length > 0 || t.domAndSeo.hasHorizontalOverflow) {
     const vpNames = overflowingViewports.map((v) => `${v.width}px`).join(', ') || `${t.domAndSeo.viewportWidth}px`;
@@ -80,6 +127,7 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
+  // 4. Checkout & Purchase Flow Friction
   if (t.siteHealth?.checkoutFlowIssue) {
     issues.push({
       id: 'ui-checkout-flow',
@@ -91,23 +139,40 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
+  // 5. Inner Revenue Funnel Pages Failing (SMART_5 / FULL_SITE)
+  const failingSubPages = (t.pagesAudited ?? []).slice(1).filter((p) => Boolean(p.issueSummary));
+  if (failingSubPages.length > 0) {
+    const firstBad = failingSubPages.at(0)!;
+    issues.push({
+      id: 'ui-multipage-funnel',
+      category: 'UI_UX',
+      severity: 'CRITICAL',
+      title: `${failingSubPages.length} Inner Funnel Page(s) Failing on Mobile`,
+      businessImpact: `Critical inner page "${firstBad.url}" reported: ${firstBad.issueSummary}. Buyers drop off before completing conversion.`,
+      technicalFix: `/* Audit & patch mobile layout/routing on ${firstBad.url} */`,
+    });
+  }
+
+  // 6. Missing Above-the-Fold Action / Purchase Button
   const missingCtaVps = (t.viewports ?? []).filter((v) => !v.hasAboveFoldCta);
   if (missingCtaVps.length > 0) {
-    const isDirect = missingCtaVps[0].ctaTypeChecked === 'DIRECT_PURCHASE';
+    const isDirect = missingCtaVps.at(0)?.ctaTypeChecked === 'DIRECT_PURCHASE';
     issues.push({
       id: 'ui-missing-cta',
       category: 'UI_UX',
       severity: 'CRITICAL',
-      title: isDirect ? 'No Direct Purchase Button (Buy / Add to Cart) Above the Fold' : 'No Primary Action Button (Get Started / Book / Shop) Above the Fold',
+      title: isDirect
+        ? 'No Direct Purchase Button (Buy / Add to Cart) Above the Fold'
+        : 'No Primary Action Button (Get Started / Book / Shop) Above the Fold',
       businessImpact: isDirect
         ? 'Mobile visitors on your product/pricing screen do not see a Buy, Add to Cart, or Checkout button without scrolling.'
         : 'Mobile visitors land on your homepage without seeing a clear primary action button on their initial screen.',
       technicalFix: `<a href="#pricing" class="block w-full text-center py-3 font-semibold rounded-lg">${isDirect ? 'Buy Now / Checkout' : 'Get Started Now'}</a>`,
     });
   }
-
+  // 7. Broken Internal Routes (404 / 500)
   if ((t.siteHealth?.brokenSampleLinks?.length ?? 0) > 0) {
-    const bad = t.siteHealth.brokenSampleLinks[0];
+    const bad = t.siteHealth.brokenSampleLinks.at(0)!;
     issues.push({
       id: 'ui-broken-links',
       category: 'UI_UX',
@@ -118,6 +183,7 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
+  // 8. Broken Images or Non-Functional Lead Forms
   if ((t.siteHealth?.brokenFormsCount ?? 0) > 0 || t.domAndSeo.brokenImagesCount > 0) {
     issues.push({
       id: 'ui-broken-assets',
@@ -129,8 +195,9 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
+  // 9. Browser JavaScript Runtime Crashes
   if (t.runtimeErrors.pageErrors.length > 0 || t.runtimeErrors.consoleErrors.length > 0) {
-    const sampleErr = t.runtimeErrors.pageErrors[0] || t.runtimeErrors.consoleErrors[0] || 'Uncaught runtime exception';
+    const sampleErr = t.runtimeErrors.pageErrors.at(0) || t.runtimeErrors.consoleErrors.at(0) || 'Uncaught runtime exception';
     issues.push({
       id: 'runtime-js-errors',
       category: 'PERFORMANCE',
@@ -141,34 +208,58 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
-  if (t.timing.loadEventMs > 2500 || t.timing.totalRequests > 60) {
+  // 10. Slow Mobile Load Speed & Heavy Uncompressed Images
+  if (t.timing.loadEventMs > 2500 || t.timing.totalRequests > 60 || (t.domAndSeo.largeImages?.length ?? 0) > 0) {
+    const heavyImg = t.domAndSeo.largeImages?.at(0);
     issues.push({
       id: 'perf-load',
       category: 'PERFORMANCE',
       severity: 'CRITICAL',
-      title: `Slow Mobile Load (${(t.timing.loadEventMs / 1000).toFixed(1)}s across ${t.timing.totalRequests} requests)`,
+      title: heavyImg
+        ? `Slow Mobile Load & Oversized Image (${heavyImg.sizeKb} KB)`
+        : `Slow Mobile Load (${(t.timing.loadEventMs / 1000).toFixed(1)}s across ${t.timing.totalRequests} requests)`,
       businessImpact: 'Over 53% of mobile visitors abandon pages taking longer than 2.5 seconds to load, burning your ad spend.',
-      technicalFix: isNextJs ? `import Script from 'next/script';\n<Script src="https://example.com" strategy="lazyOnload" />` : `<script src="/assets/analytics.js" defer></script>`,
+      technicalFix: isNextJs
+        ? `import Image from 'next/image';\n/* Convert oversized assets to WebP/AVIF and defer third-party scripts */`
+        : `<img src="/optimized.webp" loading="lazy" alt="Optimized visual" />`,
     });
   }
 
+  // 11. Security Headers Hardening
   const missingCsp = !t.securityHeaders.contentSecurityPolicy;
   const missingXFrame = !t.securityHeaders.xFrameOptions;
   const missingPerm = !t.securityHeaders.permissionsPolicy;
   if (missingCsp || missingXFrame || missingPerm || t.securityHeaders.wildcardCors) {
-    const missingList = [missingCsp ? 'Content-Security-Policy' : null, missingXFrame ? 'X-Frame-Options' : null, missingPerm ? 'Permissions-Policy' : null, t.securityHeaders.wildcardCors ? 'Strict CORS' : null].filter(Boolean).join(', ');
+    const missingList = [
+      missingCsp ? 'Content-Security-Policy' : null,
+      missingXFrame ? 'X-Frame-Options' : null,
+      missingPerm ? 'Permissions-Policy' : null,
+      t.securityHeaders.wildcardCors ? 'Strict CORS' : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
     issues.push({
       id: 'sec-headers',
       category: 'SECURITY',
       severity: 'WARNING',
       title: `Missing Security Hardening: ${missingList} [${stackLabel}]`,
       businessImpact: `Missing ${missingList} leaves checkout pages vulnerable to script injection and clickjacking.`,
-      technicalFix: isNextJs ? `{ key: 'Content-Security-Policy', value: "default-src 'self' https:; frame-ancestors 'self';" },\n{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }` : `Content-Security-Policy: default-src 'self' https:; frame-ancestors 'self';\nX-Frame-Options: SAMEORIGIN`,
+      technicalFix: isNextJs
+        ? `{ key: 'Content-Security-Policy', value: "default-src 'self' https:; frame-ancestors 'self';" },\n{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }`
+        : `Content-Security-Policy: default-src 'self' https:; frame-ancestors 'self';\nX-Frame-Options: SAMEORIGIN`,
     });
   }
 
+  // 12. Search & Social Indexing Metadata
   if (!t.domAndSeo.hasMetaDescription || !t.domAndSeo.hasOgImage || !t.siteHealth?.hasRobotsTxt || !t.siteHealth?.hasSitemapXml) {
-    const missingSeo = [!t.domAndSeo.hasMetaDescription ? 'meta description' : null, !t.domAndSeo.hasOgImage ? 'og:image' : null, !t.siteHealth?.hasRobotsTxt ? 'robots.txt' : null, !t.siteHealth?.hasSitemapXml ? 'sitemap.xml' : null].filter(Boolean).join(', ');
+    const missingSeo = [
+      !t.domAndSeo.hasMetaDescription ? 'meta description' : null,
+      !t.domAndSeo.hasOgImage ? 'og:image' : null,
+      !t.siteHealth?.hasRobotsTxt ? 'robots.txt' : null,
+      !t.siteHealth?.hasSitemapXml ? 'sitemap.xml' : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
     issues.push({
       id: 'seo-meta',
       category: 'SEO',
@@ -179,9 +270,20 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
-  const securityScore = t.finalUrl.startsWith('https://') ? Math.max(40, 100 - (missingCsp ? 16 : 0) - (missingXFrame ? 14 : 0) - (t.securityHeaders.strictTransportSecurity ? 0 : 10)) : 35;
-  const performanceScore = Math.max(42, Math.min(100, 100 - (t.timing.loadEventMs > 2500 ? 22 : Math.round(t.timing.loadEventMs / 250)) - (t.timing.totalRequests > 65 ? 10 : 0)));
-  const seoScore = Math.max(48, 100 - (t.domAndSeo.hasMetaDescription ? 0 : 8) - (t.domAndSeo.hasOgImage ? 0 : 8) - (overflowingViewports.length > 0 ? 15 : 0));
+  const securityScore = t.finalUrl.startsWith('https://')
+    ? Math.max(40, 100 - (missingCsp ? 16 : 0) - (missingXFrame ? 14 : 0) - (t.securityHeaders.strictTransportSecurity ? 0 : 10))
+    : 35;
+  const performanceScore = Math.max(
+    42,
+    Math.min(
+      100,
+      100 - (t.timing.loadEventMs > 2500 ? 22 : Math.round(t.timing.loadEventMs / 250)) - (t.timing.totalRequests > 65 ? 10 : 0)
+    )
+  );
+  const seoScore = Math.max(
+    48,
+    100 - (t.domAndSeo.hasMetaDescription ? 0 : 8) - (t.domAndSeo.hasOgImage ? 0 : 8) - (overflowingViewports.length > 0 ? 15 : 0)
+  );
   let overallScore = Math.round(securityScore * 0.35 + performanceScore * 0.4 + seoScore * 0.25);
   if (issues.length > 0 && overallScore > 72) overallScore = Math.max(48, 72 - issues.length * 3);
 

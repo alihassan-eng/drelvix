@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         try {
           const resend = new Resend(process.env.RESEND_API_KEY);
           await resend.emails.send({
-            from: 'WebXray Billing <onboarding@resend.dev>',
+            from: 'Drelvix Billing <onboarding@resend.dev>',
             to: 'alijuttbaggadogarr2@gmail.com',
             subject: isAgencyPass
               ? `🚀 NEW $199/WK AGENCY PASS PAID (${formattedAmount})`

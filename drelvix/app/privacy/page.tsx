@@ -4,7 +4,7 @@ export default function PrivacyPage() {
       <h1 className="text-3xl font-bold text-white">Privacy Policy</h1>
       <p className="mt-2 text-xs text-slate-400">Last updated: November 2026</p>
       <div className="mt-6 space-y-4 text-sm leading-relaxed">
-        <p>WebXray respects your privacy and is committed to protecting personal and technical data collected during website audits.</p>
+        <p>Drelvix respects your privacy and is committed to protecting personal and technical data collected during website audits.</p>
         <h2 className="text-lg font-semibold text-white">1. Information We Collect</h2>
         <p>We collect publicly accessible website URLs submitted for scanning, generated diagnostic telemetry, and your email address only if you voluntarily request engineering services or purchase a report.</p>
         <h2 className="text-lg font-semibold text-white">2. How We Use Information</h2>

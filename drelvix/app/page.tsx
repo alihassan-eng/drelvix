@@ -1,4 +1,3 @@
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { HeroScanForm } from '../components/HeroScanForm';
 import { DrelvixEngineRig } from '../components/DrelvixEngineRig';
@@ -42,15 +41,25 @@ export default function HomePage() {
       }}
       className="min-h-screen overflow-x-hidden bg-[#060B18] text-slate-100 selection:bg-sky-400 selection:text-slate-950"
     >
-      <section className="mx-auto max-w-6xl px-4 pt-24 pb-16 sm:px-6 sm:pt-28">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "32px", alignItems: "stretch" }} className="items-stretch">
+      <section className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-6 sm:pt-6">
+        <div
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '32px' }}
+          className="items-start"
+        >
+          {/* Left Hero Column */}
           <div>
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-widest text-sky-400 uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+            <div
+              style={{
+                backgroundColor: 'rgba(56, 189, 248, 0.08)',
+                borderColor: 'rgba(56, 189, 248, 0.35)',
+              }}
+              className="mt-2 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-semibold tracking-widest text-sky-400 uppercase shadow-[0_0_20px_rgba(56,189,248,0.12)]"
+            >
+              <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
               <span>DRELVIX RUNTIME WORKS · 24/7 FRONTEND GUARD</span>
             </div>
 
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
+            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
               Your frontend,{' '}
               <span className="text-sky-400">audited like a machine.</span>{' '}
               Guarded 24/7.
@@ -75,7 +84,8 @@ export default function HomePage() {
                 </p>
                 <Link
                   href="/contact?plan=bug-fix-499"
-                  style={{ backgroundColor: "#38BDF8", color: "#020617" }} className="mt-4 block w-full rounded-lg py-2.5 text-center text-xs font-extrabold transition hover:opacity-90"
+                  style={{ backgroundColor: '#38BDF8', color: '#020617' }}
+                  className="mt-4 block w-full rounded-lg py-2.5 text-center text-xs font-extrabold transition hover:opacity-90"
                 >
                   Book $499 Fix Sprint →
                 </Link>
@@ -99,11 +109,11 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+          {/* Right 3D Machine: Positioned ~3 fingers down to align cleanly with bottom cards */}
+          <div className="mt-4 lg:mt-24">
             <DrelvixEngineRig />
           </div>
         </div>
-
         <div id="features" className="mt-20 scroll-mt-24 border-t border-slate-800/80 pt-14">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -121,7 +131,10 @@ export default function HomePage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {DIAGNOSTIC_BAYS.map((b) => (
-              <div key={b.bay} className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#0A1124]/80 p-5 transition hover:border-sky-400/50">
+              <div
+                key={b.bay}
+                className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#0A1124]/80 p-5 transition hover:border-sky-400/50"
+              >
                 <div>
                   <div className="flex items-center justify-between font-mono text-[10px]">
                     <span className="font-bold text-sky-400">{b.bay}</span>
@@ -159,45 +172,66 @@ export default function HomePage() {
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
                   <span className="font-bold text-slate-300">01 · SELF-SERVE AUDIT</span>
-                  <span style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#94A3B8' }} className="rounded border px-2 py-0.5 text-[10px]">DEV TEAMS</span>
+                  <span style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#94A3B8' }} className="rounded border px-2 py-0.5 text-[10px]">
+                    DEV TEAMS
+                  </span>
                 </div>
                 <div className="mt-4 flex items-baseline gap-1.5">
                   <span className="text-4xl font-extrabold text-white">$29</span>
                   <span className="text-xs text-slate-400">/ one-time report</span>
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-400">Unlock all hidden frontend, checkout &amp; security bugs with stack-specific code patches for your internal team.</p>
+                <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                  Unlock all hidden frontend, checkout &amp; security bugs with stack-specific code patches for your internal team.
+                </p>
                 <ul className="mt-5 space-y-2 border-t border-slate-800 pt-4 text-xs text-slate-300">
                   <li>✓ Full-page 360px, 390px &amp; 430px mobile inspector</li>
                   <li>✓ All visible &amp; security findings unlocked</li>
                   <li>✓ Copy-paste code fixes matched to your stack</li>
                 </ul>
               </div>
-              <a href="#top" style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#FFFFFF' }} className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400">
+              <a
+                href="#top"
+                style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#FFFFFF' }}
+                className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400"
+              >
                 Run Free Scan to Unlock →
               </a>
             </div>
 
             {/* 02 Bug Fix Sprint ($499 — RECOMMENDED) */}
-            <div style={{ backgroundColor: '#0A1329', borderColor: '#38BDF8', boxShadow: '0 0 36px rgba(56, 189, 248, 0.16)' }} className="flex flex-col justify-between rounded-xl border-2 p-7">
+            <div
+              style={{ backgroundColor: '#0A1329', borderColor: '#38BDF8', boxShadow: '0 0 36px rgba(56, 189, 248, 0.16)' }}
+              className="flex flex-col justify-between rounded-xl border-2 p-7"
+            >
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span style={{ color: '#7DD3FC' }} className="font-bold">02 · BUG FIX SPRINT</span>
-                  <span style={{ backgroundColor: '#38BDF8', color: '#020617' }} className="rounded px-2.5 py-0.5 text-[10px] font-black tracking-wide">RECOMMENDED · 48H</span>
+                  <span style={{ color: '#7DD3FC' }} className="font-bold">
+                    02 · BUG FIX SPRINT
+                  </span>
+                  <span style={{ backgroundColor: '#38BDF8', color: '#020617' }} className="rounded px-2.5 py-0.5 text-[10px] font-black tracking-wide">
+                    RECOMMENDED · 48H
+                  </span>
                 </div>
                 <div className="mt-4 flex items-baseline gap-1.5">
                   <span className="text-4xl font-black text-white">$499</span>
                   <span className="text-xs text-slate-300">/ fixed sprint</span>
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-300">Our engineers directly patch every frontend, mobile UI, checkout, speed &amp; security bug caught by Drelvix.</p>
+                <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                  Our engineers directly patch every frontend, mobile UI, checkout, speed &amp; security bug caught by Drelvix.
+                </p>
                 <ul className="mt-5 space-y-2 border-t border-slate-800 pt-4 text-xs text-slate-100">
                   <li>✓ All Drelvix-detected bugs fixed in 48 hours</li>
                   <li>✓ Clean Pull Request + immediate access logout</li>
                   <li>✓ Protected by Mutual NDA &amp; Liability Cap</li>
                 </ul>
               </div>
-              <a href="/contact?plan=bug-fix-499" style={{ backgroundColor: '#38BDF8', color: '#020617' }} className="mt-6 block w-full rounded-lg py-3 text-center text-xs font-extrabold shadow-lg transition hover:opacity-90">
+              <Link
+                href="/contact?plan=bug-fix-499"
+                style={{ backgroundColor: '#38BDF8', color: '#020617' }}
+                className="mt-6 block w-full rounded-lg py-3 text-center text-xs font-extrabold shadow-lg transition hover:opacity-90"
+              >
                 Book $499 Fix Sprint →
-              </a>
+              </Link>
             </div>
 
             {/* 03 24/7 Full Guard ($799+/mo) */}
@@ -205,22 +239,30 @@ export default function HomePage() {
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
                   <span className="font-bold text-slate-300">03 · 24/7 FULL GUARD</span>
-                  <span style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#7DD3FC' }} className="rounded border px-2 py-0.5 text-[10px]">SCALED BY SITE</span>
+                  <span style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#7DD3FC' }} className="rounded border px-2 py-0.5 text-[10px]">
+                    SCALED BY SITE
+                  </span>
                 </div>
                 <div className="mt-4 flex items-baseline gap-1.5">
                   <span className="text-4xl font-extrabold text-white">$799+</span>
                   <span className="text-xs text-slate-400">/ month</span>
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-400">Continuous 24/7 frontend, browser &amp; checkout monitoring plus ongoing engineering care whenever new bugs appear.</p>
+                <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                  Continuous 24/7 frontend, browser &amp; checkout monitoring plus ongoing engineering care whenever new bugs appear.
+                </p>
                 <ul className="mt-5 space-y-2 border-t border-slate-800 pt-4 text-xs text-slate-300">
                   <li>✓ 24/7 automated frontend &amp; checkout guard</li>
                   <li>✓ Instant Slack &amp; WhatsApp breakage alerts</li>
                   <li>✓ Ongoing bug fixes &amp; full frontend maintenance</li>
                 </ul>
               </div>
-              <a href="/contact?plan=guard-799" style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#FFFFFF' }} className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400">
+              <Link
+                href="/contact?plan=guard-799"
+                style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#FFFFFF' }}
+                className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400"
+              >
                 Start 24/7 Guard &amp; Care →
-              </a>
+              </Link>
             </div>
           </div>
         </div>

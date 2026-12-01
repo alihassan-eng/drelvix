@@ -1,3 +1,4 @@
+import { runAuditDirect } from '@/lib/run-audit-direct';
 import { NextResponse, after } from 'next/server';
 import { createAuditRecord, updateAuditRecord } from '@/db';
 import { runXrayScan } from '@/lib/xray-engine';

@@ -1,4 +1,6 @@
-import { chromium } from 'playwright-core';
+import { chromium, type BrowserContext, type Page } from 'playwright-core';
+
+export type ScanMode = 'SINGLE' | 'SMART_5' | 'FULL_SITE';
 
 export interface ViewportAuditResult {
   label: string;
@@ -13,7 +15,18 @@ export interface ViewportAuditResult {
   screenshotBase64: string;
 }
 
+export interface SubPageAuditResult {
+  url: string;
+  title: string;
+  httpStatus: number;
+  hasHorizontalOverflow: boolean;
+  brokenFormsCount: number;
+  consoleErrorsCount: number;
+  issueSummary: string | null;
+}
+
 export interface XrayTelemetry {
+  scanMode: ScanMode;
   targetUrl: string;
   finalUrl: string;
   httpStatus: number;
@@ -59,10 +72,27 @@ export interface XrayTelemetry {
     viewportWidth: number;
   };
   viewports: ViewportAuditResult[];
+  pagesAudited: SubPageAuditResult[];
   screenshotBase64: string;
 }
 
-export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
+function rankBusinessPages(urls: string[], originUrl: string): string[] {
+  const highIntentRegex = /(checkout|cart|pricing|plans|shop|store|product|buy|book|order|signup|login|contact|service)/i;
+  const unique = Array.from(
+    new Set(
+      urls
+        .map((u) => u.split('#')[0].replace(/\/$/, ''))
+        .filter((u) => u.startsWith(originUrl) && u !== originUrl && !/\.(pdf|jpg|png|svg|zip|xml)$/i.test(u))
+    )
+  );
+
+  return unique.sort((a, b) => {
+    const aScore = highIntentRegex.test(a) ? 10 : 1;
+    const bScore = highIntentRegex.test(b) ? 10 : 1;
+    return bScore - aScore;
+  });
+}
+export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Promise<XrayTelemetry> {
   const targetUrl = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
   const parsedUrl = new URL(targetUrl);
   const originUrl = parsedUrl.origin;
@@ -75,23 +105,29 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
 
   const rawBrowserless = process.env.BROWSERLESS_URL?.trim();
   const browserlessEndpoint = rawBrowserless
-    ? rawBrowserless.startsWith('ws') ? rawBrowserless : `wss://production-sfo.browserless.io?token=${rawBrowserless}`
+    ? rawBrowserless.startsWith('ws')
+      ? rawBrowserless
+      : `wss://production-sfo.browserless.io?token=${rawBrowserless}`
     : undefined;
 
   const browser = browserlessEndpoint
     ? await chromium.connectOverCDP(browserlessEndpoint)
-    : await chromium.launch({ headless: true, env: cleanEnv, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    : await chromium.launch({ headless: true, env: cleanEnv, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+
+  let context: BrowserContext | null = null;
+  let page: Page | null = null;
 
   try {
-    const context = await browser.newContext({
+    context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
       isMobile: true,
       hasTouch: true,
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
     });
 
-    const page = await context.newPage();
+    page = await context.newPage();
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
     const failedNetworkRequests: Array<{ url: string; status: number; isFirstParty: boolean }> = [];
@@ -99,8 +135,12 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
     let totalRequests = 0;
 
     page.on('pageerror', (err) => pageErrors.push(err.message));
-    page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
-    page.on('request', () => { totalRequests++; });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('request', () => {
+      totalRequests++;
+    });
     page.on('response', async (response) => {
       try {
         const status = response.status();
@@ -114,7 +154,9 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
         }
         if (response.request().resourceType() === 'image') {
           const contentLength = Number(response.headers()['content-length'] || 0);
-          if (contentLength > 500 * 1024) largeImages.push({ src: response.url().slice(0, 120), sizeKb: Math.round(contentLength / 1024) });
+          if (contentLength > 500 * 1024) {
+            largeImages.push({ src: response.url().slice(0, 120), sizeKb: Math.round(contentLength / 1024) });
+          }
         }
       } catch {}
     });
@@ -158,44 +200,82 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
       const favicon = document.querySelector('link[rel*="icon"]')?.getAttribute('href');
 
       const imgs = Array.from(document.querySelectorAll('img'));
-      const brokenImagesCount = imgs.filter((img) => img.complete && img.naturalWidth === 0 && Boolean(img.getAttribute('src'))).length;
+      const brokenImagesCount = imgs.filter(
+        (img) => img.complete && img.naturalWidth === 0 && Boolean(img.getAttribute('src'))
+      ).length;
       const missingAltImgs = imgs.filter((img) => !img.hasAttribute('alt') || img.alt.trim() === '');
-      const missingAltImageUrls = missingAltImgs.map((img) => img.getAttribute('src') || img.currentSrc || '').filter(Boolean).slice(0, 5).map((src) => src.slice(0, 120));
+      const missingAltImageUrls = missingAltImgs
+        .map((img) => img.getAttribute('src') || img.currentSrc || '')
+        .filter(Boolean)
+        .slice(0, 5)
+        .map((src) => src.slice(0, 120));
 
       const forms = Array.from(document.querySelectorAll('form'));
-      const brokenFormsCount = forms.filter((f) => f.querySelectorAll('input, textarea, select').length === 0 || !f.querySelector('button, input[type="submit"]')).length;
+      const brokenFormsCount = forms.filter(
+        (f) => f.querySelectorAll('input, textarea, select').length === 0 || !f.querySelector('button, input[type="submit"]')
+      ).length;
 
-      const anchorHrefs = Array.from(document.querySelectorAll('a[href]')).map((a) => (a as HTMLAnchorElement).href).filter((href) => href.startsWith(window.location.origin) && !href.includes('#')).slice(0, 4);
-      const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(window.location.pathname);
+      const allInternalLinks = Array.from(document.querySelectorAll('a[href]'))
+        .map((a) => (a as HTMLAnchorElement).href)
+        .filter((href) => href.startsWith(window.location.origin) && !href.includes('#'));
+
+      const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(
+        window.location.pathname
+      );
       let checkoutFlowIssue: string | null = null;
-      const purchaseButtons = Array.from(document.querySelectorAll('button, a')).filter((el) => /(add to cart|buy now|checkout|order now)/i.test((el.textContent || '').trim()));
+      const purchaseButtons = Array.from(document.querySelectorAll('button, a')).filter((el) =>
+        /(add to cart|buy now|checkout|order now)/i.test((el.textContent || '').trim())
+      );
       if (isProductOrPricingPage && purchaseButtons.length === 0) {
         checkoutFlowIssue = 'Product/Pricing page lacks a clear Add to Cart, Buy, or Checkout button.';
       } else if (purchaseButtons.length > 0) {
-        const disabledBtn = purchaseButtons.find((b) => (b as HTMLButtonElement).disabled || b.getAttribute('aria-disabled') === 'true');
-        if (disabledBtn) checkoutFlowIssue = `Primary purchase button ("${(disabledBtn.textContent || '').trim()}") is disabled on mobile.`;
+        const disabledBtn = purchaseButtons.find(
+          (b) => (b as HTMLButtonElement).disabled || b.getAttribute('aria-disabled') === 'true'
+        );
+        if (disabledBtn) {
+          checkoutFlowIssue = `Primary purchase button ("${(disabledBtn.textContent || '').trim()}") is disabled on mobile.`;
+        }
       }
 
       return {
-        detectedStack: stack, metaCsp, exposedSecretHints, title,
-        hasMetaDescription: metaDesc.trim().length > 0, metaDescriptionLength: metaDesc.trim().length,
-        h1Count, hasOgImage: Boolean(ogImage && ogImage.trim().length > 0), hasFavicon: Boolean(favicon && favicon.trim().length > 0),
-        totalImages: imgs.length, brokenImagesCount, imagesMissingAlt: missingAltImgs.length, missingAltImageUrls,
-        brokenFormsCount, anchorHrefs: Array.from(new Set(anchorHrefs)), checkoutFlowIssue,
+        detectedStack: stack,
+        metaCsp,
+        exposedSecretHints,
+        title,
+        hasMetaDescription: metaDesc.trim().length > 0,
+        metaDescriptionLength: metaDesc.trim().length,
+        h1Count,
+        hasOgImage: Boolean(ogImage && ogImage.trim().length > 0),
+        hasFavicon: Boolean(favicon && favicon.trim().length > 0),
+        totalImages: imgs.length,
+        brokenImagesCount,
+        imagesMissingAlt: missingAltImgs.length,
+        missingAltImageUrls,
+        brokenFormsCount,
+        allInternalLinks: Array.from(new Set(allInternalLinks)),
+        checkoutFlowIssue,
       };
     });
 
     const checkHead = async (url: string) => {
-      try { const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(3500) }); return res.status; } catch { return 0; }
+      try {
+        const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(3500) });
+        return res.status;
+      } catch {
+        return 0;
+      }
     };
-    const priorityPages = domData.anchorHrefs.filter((h) => /(pricing|shop|product|checkout|cart|contact|book|service)/i.test(h)).slice(0, 2);
+
+    const sampleLinks = domData.allInternalLinks.slice(0, 4);
     const [robotsStatus, sitemapStatus, ...linkStatuses] = await Promise.all([
       checkHead(`${originUrl}/robots.txt`),
       checkHead(`${originUrl}/sitemap.xml`),
-      ...domData.anchorHrefs.map((href) => checkHead(href)),
+      ...sampleLinks.map((href) => checkHead(href)),
     ]);
-    const brokenSampleLinks = domData.anchorHrefs.map((href, i) => ({ href, status: linkStatuses[i] ?? 200 })).filter((item) => item.status === 404 || item.status >= 500);
 
+    const brokenSampleLinks = sampleLinks
+      .map((href, i) => ({ href, status: linkStatuses[i] ?? 200 }))
+      .filter((item) => item.status === 404 || item.status >= 500);
     const viewportConfigs = [
       { label: 'Compact Android (360×800)', width: 360, height: 800 },
       { label: 'iPhone 14 / 15 (390×844)', width: 390, height: 844 },
@@ -225,7 +305,9 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
           const fontSize = parseFloat(window.getComputedStyle(node).fontSize || '14');
           if (fontSize < 11.5 && (node.textContent || '').trim().length > 3) tinyTextNodes++;
         }
-        const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(window.location.pathname);
+        const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(
+          window.location.pathname
+        );
         const aboveFoldActions = interactive.filter((el) => {
           const rect = el.getBoundingClientRect();
           if (rect.top < 0 || rect.top > viewportHeight) return false;
@@ -234,13 +316,16 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
           return /(shop now|order|book|sign up|get started|start|try|buy|explore|view|demo|contact|audit)/i.test(txt);
         });
         return {
-          hasHorizontalOverflow: scrollWidth > viewportWidth + 2, scrollWidth, crampedTapTargets, tinyTextNodes,
+          hasHorizontalOverflow: scrollWidth > viewportWidth + 2,
+          scrollWidth,
+          crampedTapTargets,
+          tinyTextNodes,
           hasAboveFoldCta: aboveFoldActions.length > 0,
           ctaTypeChecked: isProductOrPricingPage ? ('DIRECT_PURCHASE' as const) : ('HOME_ACTION' as const),
         };
       });
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.waitForTimeout(800);
+
+      await page.waitForTimeout(500);
       await page.evaluate((h) => {
         document.querySelectorAll('*').forEach((el) => {
           const st = window.getComputedStyle(el);
@@ -249,13 +334,146 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
           }
         });
       }, vp.height);
-      const shot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true });
-      viewports.push({ label: vp.label, width: vp.width, height: vp.height, ...vpMetrics, screenshotBase64: `data:image/jpeg;base64,${shot.toString('base64')}` });
+
+      let shotBase64 = '';
+      try {
+        // Measure the true maximum height across html, body, and main elements
+        const trueHeight = await page.evaluate(async () => {
+          document.querySelectorAll('svg').forEach((svg) => {
+            try { (svg as SVGSVGElement).pauseAnimations?.(); } catch {}
+          });
+          const getMaxH = () => Math.max(
+            document.documentElement.scrollHeight,
+            document.body?.scrollHeight || 0,
+            document.querySelector('main')?.scrollHeight || 0
+          );
+          const h1 = Math.min(getMaxH(), 7500);
+          for (let y = 0; y <= h1; y += 700) {
+            window.scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 80));
+          }
+          window.scrollTo(0, 0);
+          await new Promise((r) => setTimeout(r, 150));
+          return Math.min(Math.max(getMaxH(), 900), 7500);
+        });
+
+        await page.setViewportSize({ width: vp.width, height: trueHeight });
+        await page.waitForTimeout(250);
+        const shot = await page.screenshot({
+          type: 'jpeg',
+          quality: 48,
+          fullPage: true,
+          animations: 'disabled',
+          timeout: 15000,
+        });
+        shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+      } catch (shotErr) {
+        console.warn('⚠️ Full-height fallback triggered:', shotErr);
+        try {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          const fallbackShot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, timeout: 8000 });
+          shotBase64 = `data:image/jpeg;base64,${fallbackShot.toString('base64')}`;
+        } catch {
+          shotBase64 = '';
+        }
+      }
+
+      viewports.push({
+        label: vp.label,
+        width: vp.width,
+        height: vp.height,
+        ...vpMetrics,
+        screenshotBase64: shotBase64,
+      });
     }
 
+    const primaryHttpStatus = mainResponse ? mainResponse.status() : 0;
     const primaryVp = viewports[1] ?? viewports[0];
+
+    const pagesAudited: SubPageAuditResult[] = [
+      {
+        url: page.url(),
+        title: domData.title || 'Primary Landing Page',
+        httpStatus: primaryHttpStatus,
+        hasHorizontalOverflow: primaryVp.hasHorizontalOverflow,
+        brokenFormsCount: domData.brokenFormsCount,
+        consoleErrorsCount: consoleErrors.length + pageErrors.length,
+        issueSummary: domData.checkoutFlowIssue,
+      },
+    ];
+
+    if (mode !== 'SINGLE') {
+      const rankedLinks = rankBusinessPages(domData.allInternalLinks, originUrl);
+      const maxSecondaryPages = mode === 'SMART_5' ? 4 : 10;
+      const targetSubPages = rankedLinks.slice(0, maxSecondaryPages);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+
+      for (const subUrl of targetSubPages) {
+        let subConsoleErrors = 0;
+        const onSubErr = () => {
+          subConsoleErrors++;
+        };
+        page.on('pageerror', onSubErr);
+
+        try {
+          const subRes = await page.goto(subUrl, { waitUntil: 'domcontentloaded', timeout: 12000 });
+          await page.waitForTimeout(500);
+
+          const subAudit = await page.evaluate(() => {
+            const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
+            const forms = Array.from(document.querySelectorAll('form'));
+            const brokenForms = forms.filter(
+              (f) =>
+                f.querySelectorAll('input, textarea, select').length === 0 || !f.querySelector('button, input[type="submit"]')
+            ).length;
+            return {
+              title: document.title || window.location.pathname,
+              overflow,
+              brokenForms,
+            };
+          });
+
+          const subStatus = subRes ? subRes.status() : 0;
+          pagesAudited.push({
+            url: subUrl,
+            title: subAudit.title,
+            httpStatus: subStatus,
+            hasHorizontalOverflow: subAudit.overflow,
+            brokenFormsCount: subAudit.brokenForms,
+            consoleErrorsCount: subConsoleErrors,
+            issueSummary:
+              subStatus >= 400
+                ? `HTTP ${subStatus} error on critical page`
+                : subAudit.overflow
+                  ? 'Mobile horizontal overflow detected'
+                  : subAudit.brokenForms > 0
+                    ? `${subAudit.brokenForms} broken form(s) detected`
+                    : null,
+          });
+        } catch {
+          pagesAudited.push({
+            url: subUrl,
+            title: subUrl,
+            httpStatus: 0,
+            hasHorizontalOverflow: false,
+            brokenFormsCount: 0,
+            consoleErrorsCount: 1,
+            issueSummary: 'Page timed out or crashed during mobile load.',
+          });
+        } finally {
+          page.off('pageerror', onSubErr);
+        }
+      }
+    }
+
     return {
-      targetUrl, finalUrl: page.url(), httpStatus: mainResponse ? mainResponse.status() : 0, detectedStack: domData.detectedStack,
+      scanMode: mode,
+      targetUrl,
+      finalUrl: page.url(),
+      httpStatus: primaryHttpStatus,
+      detectedStack: domData.detectedStack,
       timing: { ...timing, totalRequests },
       securityHeaders: {
         strictTransportSecurity: Boolean(headers['strict-transport-security']),
@@ -267,22 +485,52 @@ export async function runXrayScan(rawUrl: string): Promise<XrayTelemetry> {
         wildcardCors: headers['access-control-allow-origin'] === '*',
       },
       siteHealth: {
-        hasRobotsTxt: robotsStatus === 200, hasSitemapXml: sitemapStatus === 200,
-        exposedSecretsCount: domData.exposedSecretHints.length, exposedSecretHints: domData.exposedSecretHints,
-        brokenSampleLinks, brokenFormsCount: domData.brokenFormsCount, checkoutFlowIssue: domData.checkoutFlowIssue,
+        hasRobotsTxt: robotsStatus === 200,
+        hasSitemapXml: sitemapStatus === 200,
+        exposedSecretsCount: domData.exposedSecretHints.length,
+        exposedSecretHints: domData.exposedSecretHints,
+        brokenSampleLinks,
+        brokenFormsCount: domData.brokenFormsCount,
+        checkoutFlowIssue: domData.checkoutFlowIssue,
       },
-      runtimeErrors: { pageErrors: pageErrors.slice(0, 10), consoleErrors: consoleErrors.slice(0, 10), failedNetworkRequests },
+      runtimeErrors: {
+        pageErrors: pageErrors.slice(0, 10),
+        consoleErrors: consoleErrors.slice(0, 10),
+        failedNetworkRequests,
+      },
       domAndSeo: {
-        title: domData.title, hasMetaDescription: domData.hasMetaDescription, metaDescriptionLength: domData.metaDescriptionLength,
-        h1Count: domData.h1Count, hasOgImage: domData.hasOgImage, hasFavicon: domData.hasFavicon,
-        totalImages: domData.totalImages, brokenImagesCount: domData.brokenImagesCount,
-        imagesMissingAlt: domData.imagesMissingAlt, missingAltImageUrls: domData.missingAltImageUrls, largeImages,
-        hasHorizontalOverflow: primaryVp.hasHorizontalOverflow, scrollWidth: primaryVp.scrollWidth, viewportWidth: primaryVp.width,
+        title: domData.title,
+        hasMetaDescription: domData.hasMetaDescription,
+        metaDescriptionLength: domData.metaDescriptionLength,
+        h1Count: domData.h1Count,
+        hasOgImage: domData.hasOgImage,
+        hasFavicon: domData.hasFavicon,
+        totalImages: domData.totalImages,
+        brokenImagesCount: domData.brokenImagesCount,
+        imagesMissingAlt: domData.imagesMissingAlt,
+        missingAltImageUrls: domData.missingAltImageUrls,
+        largeImages,
+        hasHorizontalOverflow: primaryVp.hasHorizontalOverflow,
+        scrollWidth: primaryVp.scrollWidth,
+        viewportWidth: primaryVp.width,
       },
       viewports,
-      screenshotBase64: JSON.stringify({ primary: primaryVp.screenshotBase64, viewports }),
+      pagesAudited,
+      screenshotBase64: JSON.stringify({ primary: primaryVp.screenshotBase64, viewports, scanMode: mode, pagesAudited }),
     };
   } finally {
-    await browser.close();
+    if (page) {
+      try {
+        await page.close();
+      } catch {}
+    }
+    if (context) {
+      try {
+        await context.close();
+      } catch {}
+    }
+    try {
+      await browser.close();
+    } catch {}
   }
 }

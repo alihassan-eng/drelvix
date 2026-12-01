@@ -11,7 +11,12 @@ const SCAN_STEPS = [
   'Compiling prioritized engineering remediation patches',
 ];
 
-export function DiagnosticRigPanel({ targetUrl }: { targetUrl?: string; status?: string }) {
+export function DiagnosticRigPanel({
+  targetUrl,
+}: {
+  targetUrl?: string;
+  status?: string;
+}) {
   const [step, setStep] = useState(0);
   const [seconds, setSeconds] = useState(1);
 
@@ -33,14 +38,19 @@ export function DiagnosticRigPanel({ targetUrl }: { targetUrl?: string; status?:
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gap: '24px',
+        }}
         className="items-stretch"
       >
         {/* LEFT COLUMN (1): Step-by-Step Diagnostic Checklist */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0A1124] p-6 shadow-xl">
+        <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-800 bg-[#0A1124] p-6 shadow-2xl">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-bold tracking-wider text-sky-400 uppercase">
+              <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wider text-sky-400 uppercase">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" />
                 LIVE DIAGNOSTIC QUEUE
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-xs text-slate-300">
@@ -48,14 +58,14 @@ export function DiagnosticRigPanel({ targetUrl }: { targetUrl?: string; status?:
               </span>
             </div>
 
-            <h2 className="mt-2 truncate text-xl font-extrabold text-white sm:text-2xl">
+            <h2 className="mt-2.5 truncate text-xl font-extrabold text-white sm:text-2xl">
               Inspecting {targetUrl || 'Target Website'}...
             </h2>
 
             <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-900">
               <div
                 style={{ width: `${progressPct}%`, backgroundColor: '#38BDF8' }}
-                className="h-full transition-all duration-700"
+                className="h-full shadow-[0_0_12px_#38BDF8] transition-all duration-700"
               />
             </div>
 
@@ -91,92 +101,324 @@ export function DiagnosticRigPanel({ targetUrl }: { targetUrl?: string; status?:
               })}
             </div>
           </div>
-        </div>
 
-        {/* RIGHT COLUMN (2): 3D Mechanical Engineering Rig */}
-        <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-800 bg-[#0A1124] p-6 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3 font-mono text-[10px] tracking-wider uppercase">
-            <span className="text-slate-400">ASSEMBLY 02 · MECHANICAL TELEMETRY RIG</span>
-            <span style={{ color: '#38BDF8' }} className="font-bold">
-              ● RPM 4,200 · {progressPct}%
+          <div className="mt-6 flex items-center justify-between border-t border-slate-800/80 pt-3.5 font-mono text-[10px] text-slate-400 uppercase">
+            <span>SANDBOX · ISOLATED CHROMIUM</span>
+            <span className="font-bold text-sky-400">
+              {progressPct}% COMPLETE
+            </span>
+          </div>
+        </div>
+        {/* RIGHT COLUMN (2): Architectural Isometric Pneumatic Dispatch Terminal */}
+        <div
+          style={{ backgroundColor: '#070D1D', borderColor: '#1E293B' }}
+          className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border p-6 shadow-2xl"
+        >
+          {/* Architectural Header */}
+          <div className="flex items-start justify-between border-b border-slate-800/80 pb-3 font-mono text-[10px] tracking-widest uppercase">
+            <div>
+              <div className="font-semibold text-slate-300">
+                FIG. 02 · PNEUMATIC DIAGNOSTIC TERMINAL (DX-DT02)
+              </div>
+              <div className="mt-1 font-bold text-sky-400">
+                INSPECTION-BAYS · {Math.min(4, Math.floor(step / 1.5) + 1)} OF 4
+                LOCKED
+              </div>
+            </div>
+            <span className="rounded border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-[9px] text-slate-400">
+              {progressPct}%
             </span>
           </div>
 
-          <div className="relative my-auto mt-4 flex items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-[#040711]">
-            <svg viewBox="0 0 460 270" className="h-auto w-full">
+          {/* Fine CAD Isometric Illustration Canvas */}
+          <div
+            style={{
+              backgroundColor: '#050A17',
+              backgroundImage:
+                'radial-gradient(circle at 52% 48%, rgba(56, 189, 248, 0.09), transparent 68%)',
+            }}
+            className="relative my-4 flex flex-1 items-center justify-center overflow-hidden rounded-xl border border-slate-800/80 p-2"
+          >
+            <svg viewBox="0 0 460 300" className="h-full max-h-[290px] w-full">
               <defs>
-                <pattern id="diagRigGrid" width="16" height="16" patternUnits="userSpaceOnUse">
-                  <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(56,189,248,0.08)" strokeWidth="0.8" />
-                </pattern>
+                <linearGradient id="cadDeck" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#0D1930" />
+                  <stop offset="100%" stopColor="#081122" />
+                </linearGradient>
+                <linearGradient id="glassTube" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="rgba(56, 189, 248, 0.14)" />
+                  <stop offset="50%" stopColor="rgba(186, 230, 253, 0.04)" />
+                  <stop offset="100%" stopColor="rgba(56, 189, 248, 0.16)" />
+                </linearGradient>
               </defs>
-              <rect width="460" height="270" fill="url(#diagRigGrid)" />
 
-              <polygon points="85,68 375,68 432,188 28,188" fill="#081122" stroke="#1E3A5F" strokeWidth="1.2" />
-              <polygon points="28,188 432,188 432,204 28,204" fill="#050B17" stroke="#1E293B" strokeWidth="1" />
-              <line x1="85" y1="68" x2="375" y2="68" stroke="#38BDF8" strokeWidth="1.2" strokeOpacity="0.45" />
+              {/* Subtle Architectural Orbit Rings */}
+              <ellipse
+                cx="235"
+                cy="168"
+                rx="195"
+                ry="96"
+                fill="none"
+                stroke="#1E293B"
+                strokeWidth="0.8"
+                strokeDasharray="3 4"
+              />
+              <ellipse
+                cx="235"
+                cy="168"
+                rx="158"
+                ry="76"
+                fill="none"
+                stroke="#1E3A5F"
+                strokeWidth="0.6"
+                opacity="0.5"
+              />
 
-              <path d="M 105 130 L 175 102 L 230 126 L 285 102 L 355 130" fill="none" stroke="#1E40AF" strokeWidth="3.5" />
-              <path d="M 105 130 L 175 102 L 230 126 L 285 102 L 355 130" fill="none" stroke="#38BDF8" strokeWidth="1.2" strokeDasharray="5 4" />
-              <path d="M 105 148 L 230 174 L 355 148" fill="none" stroke="#065F46" strokeWidth="3" />
-              <path d="M 105 148 L 230 174 L 355 148" fill="none" stroke="#34D399" strokeWidth="1.2" strokeDasharray="4 4" />
+              {/* Chamfered Isometric Base Slab */}
+              <polygon
+                points="235,88 395,168 235,252 75,168"
+                fill="url(#cadDeck)"
+                stroke="#334155"
+                strokeWidth="1.1"
+              />
+              {/* 3D Slab Thickness Extrusion */}
+              <polygon
+                points="75,168 235,252 235,264 75,180"
+                fill="#060D1C"
+                stroke="#1E293B"
+                strokeWidth="1"
+              />
+              <polygon
+                points="395,168 235,252 235,264 395,180"
+                fill="#040914"
+                stroke="#1E293B"
+                strokeWidth="1"
+              />
 
-              <circle r="4" fill="#38BDF8">
-                <animateMotion dur="1.8s" repeatCount="indefinite" path="M 105 130 L 175 102 L 230 126 L 285 102 L 355 130" />
-              </circle>
-              <circle r="4" fill="#34D399">
-                <animateMotion dur="2.1s" repeatCount="indefinite" path="M 105 148 L 230 174 L 355 148" />
-              </circle>
+              {/* Fine Isometric Circuit Traces on Deck */}
+              <g stroke="#38BDF8" strokeWidth="0.7" opacity="0.35" fill="none">
+                <polyline points="145,152 195,126 245,152" />
+                <polyline points="175,172 225,146 285,176" />
+                <polyline points="210,196 260,170 315,198" />
+              </g>
 
-              <g transform="translate(105, 118)">
-                <ellipse cx="0" cy="14" rx="38" ry="18" fill="#0B192E" stroke="#38BDF8" strokeWidth="1.2" />
-                <g>
-                  <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="6s" repeatCount="indefinite" />
-                  <circle cx="0" cy="0" r="22" fill="none" stroke="#38BDF8" strokeWidth="3.5" strokeDasharray="6 4" />
-                  <circle cx="0" cy="0" r="11" fill="#0F294A" stroke="#7DD3FC" strokeWidth="1.4" />
-                  <line x1="-20" y1="0" x2="20" y2="0" stroke="#7DD3FC" strokeWidth="1.4" />
-                  <line x1="0" y1="-20" x2="0" y2="20" stroke="#7DD3FC" strokeWidth="1.4" />
+              {/* Left 3 Isometric Viewport Intake Trays (360px, 390px, 430px) */}
+              {[
+                { x: 112, y: 168, label: '360 PX', active: step >= 0 },
+                { x: 146, y: 186, label: '390 PX', active: step >= 1 },
+                { x: 180, y: 204, label: '430 PX', active: step >= 2 },
+              ].map((tray) => (
+                <g
+                  key={tray.label}
+                  transform={`translate(${tray.x}, ${tray.y})`}
+                >
+                  <polygon
+                    points="0,0 26,-13 46,-3 20,10"
+                    fill={tray.active ? '#102647' : '#0A1529'}
+                    stroke={tray.active ? '#38BDF8' : '#334155'}
+                    strokeWidth="1"
+                  />
+                  <polygon
+                    points="0,0 20,10 20,15 0,5"
+                    fill="#071020"
+                    stroke="#1E293B"
+                    strokeWidth="0.8"
+                  />
+                  <polygon
+                    points="46,-3 20,10 20,15 46,2"
+                    fill="#050B17"
+                    stroke="#1E293B"
+                    strokeWidth="0.8"
+                  />
+                  <text
+                    x="23"
+                    y="1"
+                    textAnchor="middle"
+                    fill={tray.active ? '#FBBF24' : '#64748B'}
+                    fontSize="5.5"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    {tray.label}
+                  </text>
                 </g>
-                <text x="0" y="46" textAnchor="middle" fill="#93C5FD" fontSize="7.5" fontFamily="monospace" fontWeight="bold">
-                  DOM CLUTCH
+              ))}
+
+              {/* Right Isometric Output Console Block */}
+              <g transform="translate(268, 174)">
+                <polygon
+                  points="0,12 42,-10 74,6 32,28"
+                  fill="#0F2342"
+                  stroke="#38BDF8"
+                  strokeWidth="1.1"
+                />
+                <polygon
+                  points="0,12 32,28 32,42 0,26"
+                  fill="#081428"
+                  stroke="#1E3A5F"
+                  strokeWidth="1"
+                />
+                <polygon
+                  points="74,6 32,28 32,42 74,20"
+                  fill="#060F1F"
+                  stroke="#1E3A5F"
+                  strokeWidth="1"
+                />
+                {/* Glowing Status LEDs on Output Block */}
+                <circle cx="38" cy="10" r="2.2" fill="#34D399" />
+                <circle cx="48" cy="5" r="2.2" fill="#38BDF8" />
+                <text
+                  x="36"
+                  y="18"
+                  textAnchor="middle"
+                  fill="#BAE6FD"
+                  fontSize="6"
+                  fontFamily="monospace"
+                  fontWeight="bold"
+                >
+                  PATCH SYNTH
                 </text>
               </g>
 
-              <g transform="translate(188, 74)">
-                <polygon points="0,36 42,54 42,86 0,68" fill="#0B1D36" stroke="#38BDF8" strokeWidth="1" />
-                <polygon points="84,36 42,54 42,86 84,68" fill="#071324" stroke="#38BDF8" strokeWidth="1" />
-                <polygon points="42,18 84,36 42,54 0,36" fill="#133159" stroke="#7DD3FC" strokeWidth="1.4" />
-                <g>
-                  <animateTransform attributeName="transform" type="translate" values="0,2; 0,-4; 0,2" dur="1.5s" repeatCount="indefinite" />
-                  <rect x="33" y="10" width="18" height="20" rx="3" fill="#1D4ED8" stroke="#93C5FD" strokeWidth="1.2" />
-                  <ellipse cx="42" cy="10" rx="9" ry="4.5" fill="#38BDF8" />
-                </g>
-                <circle cx="42" cy="58" r="9.5" fill="#064E3B" stroke="#34D399" strokeWidth="1.5">
-                  <animateTransform attributeName="transform" type="rotate" from="360 42 58" to="0 42 58" dur="4s" repeatCount="indefinite" />
-                </circle>
-                <text x="42" y="102" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontFamily="monospace" fontWeight="bold">
-                  VALVE MANIFOLD
-                </text>
+              {/* Overhead Pneumatic Archway Connecting Tower 1 & Tower 2 */}
+              <path
+                id="pneumaticArch"
+                d="M 192 92 L 192 54 C 192 40, 206 34, 222 42 L 266 64 C 280 71, 286 82, 286 96 L 286 132"
+                fill="none"
+                stroke="#334155"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 192 92 L 192 54 C 192 40, 206 34, 222 42 L 266 64 C 280 71, 286 82, 286 96 L 286 132"
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="1.2"
+                strokeDasharray="3 3"
+              />
+
+              {/* Moving Telemetry Capsule Traveling Through Overhead Tube */}
+              <circle r="3.5" fill="#FBBF24">
+                <animateMotion dur="2.4s" repeatCount="indefinite">
+                  <mpath href="#pneumaticArch" />
+                </animateMotion>
+              </circle>
+
+              {/* Pneumatic Glass Cylinder 1 (Left Intake Chamber) */}
+              <g transform="translate(174, 86)">
+                <ellipse
+                  cx="18"
+                  cy="58"
+                  rx="18"
+                  ry="8"
+                  fill="#0B192E"
+                  stroke="#38BDF8"
+                  strokeWidth="1.1"
+                />
+                <rect
+                  x="0"
+                  y="6"
+                  width="36"
+                  height="52"
+                  fill="url(#glassTube)"
+                  stroke="#38BDF8"
+                  strokeWidth="0.9"
+                />
+                <ellipse
+                  cx="18"
+                  cy="6"
+                  rx="18"
+                  ry="8"
+                  fill="#0F294A"
+                  stroke="#7DD3FC"
+                  strokeWidth="1.1"
+                />
+                {/* Animated Amber Pneumatic Ring Collar */}
+                <ellipse
+                  cx="18"
+                  cy="34"
+                  rx="18.5"
+                  ry="8"
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth="2.2"
+                >
+                  <animate
+                    attributeName="cy"
+                    values="48;16;48"
+                    dur="2.2s"
+                    repeatCount="indefinite"
+                  />
+                </ellipse>
               </g>
 
-              <g transform="translate(355, 118)">
-                <polygon points="-34,14 0,28 0,44 -34,30" fill="#062E24" stroke="#10B981" strokeWidth="1" />
-                <polygon points="34,14 0,28 0,44 34,30" fill="#041F18" stroke="#10B981" strokeWidth="1" />
-                <polygon points="0,0 34,14 0,28 -34,14" fill="#064E3B" stroke="#34D399" strokeWidth="1.4" />
-                <g>
-                  <animateTransform attributeName="transform" type="rotate" from="360 0 0" to="0 0 0" dur="5s" repeatCount="indefinite" />
-                  <circle cx="0" cy="0" r="19" fill="none" stroke="#34D399" strokeWidth="3.5" strokeDasharray="5 3" />
-                  <circle cx="0" cy="0" r="8" fill="#10B981" />
-                </g>
-                <text x="0" y="56" textAnchor="middle" fill="#6EE7B7" fontSize="7.5" fontFamily="monospace" fontWeight="bold">
-                  AUDIT TURBINE
-                </text>
+              {/* Pneumatic Glass Cylinder 2 (Right Dispatch Chamber) */}
+              <g transform="translate(268, 118)">
+                <ellipse
+                  cx="18"
+                  cy="56"
+                  rx="18"
+                  ry="8"
+                  fill="#0B192E"
+                  stroke="#38BDF8"
+                  strokeWidth="1.1"
+                />
+                <rect
+                  x="0"
+                  y="6"
+                  width="36"
+                  height="50"
+                  fill="url(#glassTube)"
+                  stroke="#38BDF8"
+                  strokeWidth="0.9"
+                />
+                <ellipse
+                  cx="18"
+                  cy="6"
+                  rx="18"
+                  ry="8"
+                  fill="#0F294A"
+                  stroke="#7DD3FC"
+                  strokeWidth="1.1"
+                />
+                {/* Animated Cyan Pneumatic Ring Collar */}
+                <ellipse
+                  cx="18"
+                  cy="28"
+                  rx="18.5"
+                  ry="8"
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeWidth="2.2"
+                >
+                  <animate
+                    attributeName="cy"
+                    values="16;46;16"
+                    dur="2.2s"
+                    repeatCount="indefinite"
+                  />
+                </ellipse>
               </g>
             </svg>
           </div>
 
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/90 px-3.5 py-2.5 font-mono text-[11px] text-slate-300">
-            <span>PRESSURE: NOMINAL · 3 VIEWPORTS LOCKED</span>
-            <span className="text-emerald-400">● STREAMING</span>
+          {/* Bottom 3 Clean Telemetry Cards (Matching Agency Grid) */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }} className="font-mono text-[10px]">
+            <div className="rounded-lg border border-slate-800 bg-[#0A1326] px-2.5 py-2">
+              <div className="text-[9px] text-slate-500">VIEWPORTS</div>
+              <div className="mt-0.5 font-bold text-slate-200">360·390·430</div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-[#0A1326] px-2.5 py-2">
+              <div className="text-[9px] text-slate-500">SANDBOX</div>
+              <div className="mt-0.5 font-bold text-sky-400">CHROMIUM H2</div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-[#0A1326] px-2.5 py-2">
+              <div className="text-[9px] text-slate-500">TELEMETRY</div>
+              <div className="mt-0.5 flex items-center gap-1 font-bold text-emerald-400">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                STREAMING
+              </div>
+            </div>
           </div>
         </div>
       </div>

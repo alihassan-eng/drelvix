@@ -1,11 +1,11 @@
 'use client';
-import { ViewportModalViewer } from '@/components/ViewportModalViewer';
-import { AgencyPassButton } from '@/components/AgencyPassButton';
 
-import { UnlockReportButton } from '@/components/UnlockReportButton';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { DiagnosticRigPanel } from '../../../components/DiagnosticRigPanel';
+import Link from 'next/link';
+import { ViewportModalViewer } from '@/components/ViewportModalViewer';
+import { UnlockReportButton } from '@/components/UnlockReportButton';
+import { DiagnosticRigPanel } from '@/components/DiagnosticRigPanel';
 import { DoneForYouCard } from '@/components/DoneForYouCard';
 
 interface Issue {
@@ -15,6 +15,16 @@ interface Issue {
   title: string;
   businessImpact: string;
   technicalFix?: string;
+}
+
+interface SubPageResult {
+  url: string;
+  title: string;
+  httpStatus: number;
+  hasHorizontalOverflow: boolean;
+  brokenFormsCount: number;
+  consoleErrorsCount: number;
+  issueSummary: string | null;
 }
 
 interface ReportResponse {
@@ -32,10 +42,24 @@ interface ReportResponse {
   lockedIssuesCount: number;
 }
 
+function parseMultiPageMeta(raw?: string | null) {
+  if (!raw) return { scanMode: 'SINGLE', pagesAudited: [] as SubPageResult[] };
+  try {
+    const parsed = JSON.parse(raw);
+    return {
+      scanMode:
+        typeof parsed.scanMode === 'string' ? parsed.scanMode : 'SINGLE',
+      pagesAudited: Array.isArray(parsed.pagesAudited)
+        ? (parsed.pagesAudited as SubPageResult[])
+        : [],
+    };
+  } catch {
+    return { scanMode: 'SINGLE', pagesAudited: [] as SubPageResult[] };
+  }
+}
 export default function ReportPage() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<ReportResponse | null>(null);
-  const [showMorePlans, setShowMorePlans] = useState(false);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -46,7 +70,10 @@ export default function ReportPage() {
         const res = await fetch(`/api/audits/${params.id}`, {
           cache: 'no-store',
         });
-        if (!res.ok) { if (active) setTimeout(poll, 3000); return; }
+        if (!res.ok) {
+          if (active) setTimeout(poll, 3000);
+          return;
+        }
         const json: ReportResponse = await res.json();
         if (!active) return;
         setData(json);
@@ -64,6 +91,8 @@ export default function ReportPage() {
       active = false;
     };
   }, [params?.id]);
+
+  const multiPageMeta = parseMultiPageMeta(data?.screenshotUrl);
 
   if (!data || data.status === 'PENDING' || data.status === 'SCANNING') {
     return (
@@ -85,13 +114,12 @@ export default function ReportPage() {
             {data.errorMessage ||
               'The target site blocked automated browsers or timed out.'}
           </p>
-          <button
-            type="button"
-            onClick={() => window.location.assign('/')}
-            className="mt-6 inline-block cursor-pointer rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950"
+          <Link
+            href="/"
+            className="mt-6 inline-block rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-slate-950"
           >
             Try Another URL
-          </button>
+          </Link>
         </div>
       </main>
     );
@@ -106,21 +134,21 @@ export default function ReportPage() {
     { label: 'Security', value: data.securityScore },
     { label: 'SEO & UI', value: data.seoScore },
   ];
-
   return (
     <main className="min-h-screen overflow-x-hidden bg-slate-950 px-4 py-8 text-slate-50 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-5xl">
         {/* Top Nav */}
         <div className="mb-8 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => window.location.assign('/')}
-            className="cursor-pointer text-sm font-semibold text-slate-400 hover:text-white"
+          <Link
+            href="/"
+            className="text-sm font-semibold text-slate-400 hover:text-white"
           >
             ← Scan Another Site
-          </button>
+          </Link>
           <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-            {data.isUnlocked ? 'Full Report Unlocked' : 'Executive Preview'}
+            {data.isUnlocked
+              ? `Full Report Unlocked · ${multiPageMeta.scanMode}`
+              : 'Executive Preview'}
           </span>
         </div>
 
@@ -153,7 +181,7 @@ export default function ReportPage() {
                 </div>
               </div>
 
-              {/* Performance, Security, SEO & UI — Strictly Blurred & Locked */}
+              {/* Performance, Security, SEO & UI */}
               {blurredCategories.map((s) => (
                 <div
                   key={s.label}
@@ -173,7 +201,12 @@ export default function ReportPage() {
                     </div>
                   ) : (
                     <div className="flex items-center justify-center gap-1">
-                      <span style={{ filter: "blur(7px)", userSelect: "none" }} aria-hidden="true">88</span>
+                      <span
+                        style={{ filter: 'blur(7px)', userSelect: 'none' }}
+                        aria-hidden="true"
+                      >
+                        88
+                      </span>
                       <span className="text-xs text-amber-400">🔒</span>
                     </div>
                   )}
@@ -183,18 +216,30 @@ export default function ReportPage() {
                 </div>
               ))}
             </div>
-            <p style={{ marginTop: "14px" }} className="text-[11px] leading-relaxed text-slate-400">
-              <strong className="font-semibold text-slate-300">Proprietary Drelvix Standard:</strong>{' '}
-              Scored independently on real 360px, 390px &amp; 430px mobile rendering, checkout flow &amp; security posture.
+            <p
+              style={{ marginTop: '14px' }}
+              className="text-[11px] leading-relaxed text-slate-400"
+            >
+              <strong className="font-semibold text-slate-300">
+                Proprietary Drelvix Standard:
+              </strong>{' '}
+              Scored independently on real 360px, 390px &amp; 430px mobile
+              rendering, checkout flow &amp; security posture.
             </p>
 
             {/* Weekly Free Preview: 2 High-Level Issue Hints Inside Left Card */}
-            <div className={`mt-5 rounded-xl border p-4 ${totalIssuesCount === 0 ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10"}`}>
+            <div
+              className={`mt-5 rounded-xl border p-4 ${
+                totalIssuesCount === 0
+                  ? 'border-emerald-500/40 bg-emerald-500/10'
+                  : 'border-amber-500/40 bg-amber-500/10'
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-extrabold text-white">
                   {totalIssuesCount === 0
-                    ? "✅ 0 Mobile & Security Issues Found"
-                    : `⚠️ ${totalIssuesCount} Mobile & Security ${totalIssuesCount === 1 ? "Issue" : "Issues"} Found`}
+                    ? '✅ 0 Mobile & Security Issues Found'
+                    : `⚠️ ${totalIssuesCount} Mobile & Security ${totalIssuesCount === 1 ? 'Issue' : 'Issues'} Found`}
                 </p>
                 {!data.isUnlocked && totalIssuesCount > 0 && (
                   <span className="rounded border border-amber-400/40 bg-slate-950/80 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
@@ -209,20 +254,28 @@ export default function ReportPage() {
                     WEEKLY FREE PREVIEW · 2 ISSUE HINTS
                   </p>
                   {data.issues.map((hint, idx) => (
-                    <div key={hint.id} className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">
+                    <div
+                      key={hint.id}
+                      className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5"
+                    >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
                           HINT #{idx + 1} · {hint.category}
                         </span>
-                        <span className="text-xs font-bold text-white">{hint.title}</span>
+                        <span className="text-xs font-bold text-white">
+                          {hint.title}
+                        </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-400">{hint.businessImpact}</p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {hint.businessImpact}
+                      </p>
                     </div>
                   ))}
                 </div>
               ) : !data.isUnlocked && totalIssuesCount > 0 ? (
                 <p className="mt-2 font-mono text-[11px] text-amber-300">
-                  🔒 Weekly free hint allowance already used for this site. Unlock below for exact details &amp; patches.
+                  🔒 Weekly free hint allowance already used for this site.
+                  Unlock below for exact details &amp; patches.
                 </p>
               ) : null}
             </div>
@@ -238,7 +291,59 @@ export default function ReportPage() {
           )}
         </div>
 
-        {/* Real-Research Business Impact Analysis (Placed Below Hero Card) */}
+        {/* Multi-Page Funnel Audit Results (Visible for SMART_5 & FULL_SITE Scans) */}
+        {multiPageMeta.pagesAudited.length > 1 && (
+          <div className="mt-8 rounded-2xl border border-sky-500/30 bg-[#0A1124] p-6 sm:p-8">
+            <div>
+              <p className="font-mono text-xs font-bold tracking-wider text-sky-400 uppercase">
+                MULTI-PAGE FUNNEL TELEMETRY · {multiPageMeta.scanMode}
+              </p>
+              <h2 className="mt-1 text-xl font-extrabold text-white">
+                Audited Revenue &amp; Core Pages (
+                {multiPageMeta.pagesAudited.length} Pages Checked)
+              </h2>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {multiPageMeta.pagesAudited.map((pg, idx) => (
+                <div
+                  key={`${pg.url}-${idx}`}
+                  className={`rounded-xl border p-4 ${
+                    pg.issueSummary
+                      ? 'border-rose-500/40 bg-rose-950/15'
+                      : 'border-slate-800 bg-slate-950/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-xs font-bold text-white">
+                      {pg.url}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] font-bold ${
+                        pg.issueSummary
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      {pg.issueSummary
+                        ? 'ISSUE FOUND'
+                        : `HTTP ${pg.httpStatus || 200} · OK`}
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate text-xs text-slate-400">
+                    {pg.title}
+                  </p>
+                  {pg.issueSummary && (
+                    <p className="mt-2 text-xs font-semibold text-rose-300">
+                      ⚠️ {pg.issueSummary}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* Real-Research Business Impact Analysis */}
         <div className="mt-8 rounded-2xl border border-slate-800 bg-[#0A1124] p-6 sm:p-8">
           <p className="font-mono text-xs font-bold tracking-wider text-sky-400 uppercase">
             EMPIRICAL CONVERSION &amp; REVENUE IMPACT
@@ -253,7 +358,16 @@ export default function ReportPage() {
                 📉 Current Conversion Drop-Off (Industry Benchmarks)
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                According to <strong className="text-white">Google/SOASTA Mobile Speed Research</strong>, 53% of mobile visitors abandon pages that take over 3 seconds to become interactive, while <strong className="text-white">Baymard Institute</strong> checkout usability studies show mobile layout and form friction drive up to 70% cart abandonment. With {totalIssuesCount} active barrier(s) detected, paid ad clicks leave before converting.
+                According to{' '}
+                <strong className="text-white">
+                  Google/SOASTA Mobile Speed Research
+                </strong>
+                , 53% of mobile visitors abandon pages that take over 3 seconds
+                to become interactive, while{' '}
+                <strong className="text-white">Baymard Institute</strong>{' '}
+                checkout usability studies show mobile layout and form friction
+                drive up to 70% cart abandonment. With {totalIssuesCount} active
+                barrier(s) detected, paid ad clicks leave before converting.
               </p>
             </div>
 
@@ -262,13 +376,21 @@ export default function ReportPage() {
                 📈 Measurable Recovery After Remediation
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                <strong className="text-white">Deloitte &amp; Google&apos;s Milliseconds Make Millions</strong> study found that improving mobile load responsiveness and removing above-the-fold UI friction lifts retail and lead conversions by <strong className="text-white">8.4% to 10.1%</strong>—generating higher revenue from the exact same ad spend once all {totalIssuesCount} findings are patched.
+                <strong className="text-white">
+                  Deloitte &amp; Google&apos;s Milliseconds Make Millions
+                </strong>{' '}
+                study found that improving mobile load responsiveness and
+                removing above-the-fold UI friction lifts retail and lead
+                conversions by{' '}
+                <strong className="text-white">8.4% to 10.1%</strong>—generating
+                higher revenue from the exact same ad spend once all{' '}
+                {totalIssuesCount} findings are patched.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Detected Issues — Count Visible, Every Detail Locked & Blurred */}
+        {/* Detected Issues */}
         <div className="mt-10">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-bold sm:text-2xl">
@@ -326,7 +448,10 @@ export default function ReportPage() {
           ) : (
             <div className="mt-5 space-y-4">
               {data.issues.map((hint, hIdx) => (
-                <div key={hint.id} className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-5 sm:p-6">
+                <div
+                  key={hint.id}
+                  className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-5 sm:p-6"
+                >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-cyan-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-cyan-300">
                       FREE HINT #{hIdx + 1}
@@ -334,43 +459,50 @@ export default function ReportPage() {
                     <span className="rounded-md bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">
                       {hint.category}
                     </span>
-                    <h3 className="text-base font-bold text-white">{hint.title}</h3>
+                    <h3 className="text-base font-bold text-white">
+                      {hint.title}
+                    </h3>
                   </div>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">{hint.businessImpact}</p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
+                    {hint.businessImpact}
+                  </p>
                   <p className="mt-3 font-mono text-xs text-amber-300">
-                    🔒 Exact affected elements, file locations &amp; copy-paste patch redacted — unlock full report below.
+                    🔒 Exact affected elements, file locations &amp; copy-paste
+                    patch redacted — unlock full report below.
                   </p>
                 </div>
               ))}
 
               <div className="space-y-4 select-none" aria-hidden="true">
-              {Array.from({ length: lockedCount }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                      LOCKED ISSUE #{idx + 1}
-                    </span>
-                    <span className="text-xs font-medium text-slate-500">
-                      🔒 Hidden until unlocked
-                    </span>
-                  </div>
+                {Array.from({ length: lockedCount }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                        LOCKED ISSUE #{idx + 1}
+                      </span>
+                      <span className="text-xs font-medium text-slate-500">
+                        🔒 Hidden until unlocked
+                      </span>
+                    </div>
 
-                  <div className="mt-3 h-5 w-2/3 rounded bg-slate-800 blur-[6px]" />
-                  <div className="mt-3 space-y-2">
-                    <div className="h-3.5 w-full rounded bg-slate-800/80 blur-[6px]" />
-                    <div className="h-3.5 w-5/6 rounded bg-slate-800/80 blur-[6px]" />
+                    <div className="mt-3 h-5 w-2/3 rounded bg-slate-800 blur-[6px]" />
+                    <div className="mt-3 space-y-2">
+                      <div className="h-3.5 w-full rounded bg-slate-800/80 blur-[6px]" />
+                      <div className="h-3.5 w-5/6 rounded bg-slate-800/80 blur-[6px]" />
+                    </div>
+                    <div className="mt-4 flex items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
+                      <span>
+                        🔒 Issue diagnosis &amp; exact fix code redacted
+                      </span>
+                      <span className="font-semibold text-amber-400">
+                        Unlock below
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-4 flex items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
-                    <span>🔒 Issue diagnosis &amp; exact fix code redacted</span>
-                    <span className="font-semibold text-amber-400">
-                      Unlock below
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))}
               </div>
             </div>
           )}
@@ -378,77 +510,116 @@ export default function ReportPage() {
 
         {/* Final 3-Tier Engineering Plans ($29 / $499 / $799+/mo) */}
         {!data.isUnlocked && (
-          <div className="grid gap-6 lg:grid-cols-3">
-              {/* 1. $29 Self-Serve */}
-              <div style={{ backgroundColor: "#0A1124", borderColor: "#1E293B" }} className="flex flex-col justify-between rounded-xl border p-6">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-slate-300 uppercase">01 · Self-Serve</span>
-                    <span className="rounded bg-slate-800 px-2.5 py-0.5 font-mono text-[10px] text-slate-300">FOR DEV TEAMS</span>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-black text-white">$29</span>
-                    <span className="text-xs text-slate-400">/ one-time</span>
-                  </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-                    Unlock all {totalIssuesCount} hidden issues, exact file locations &amp; copy-paste code patches for your team.
-                  </p>
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {/* 1. $29 Self-Serve */}
+            <div
+              style={{ backgroundColor: '#0A1124', borderColor: '#1E293B' }}
+              className="flex flex-col justify-between rounded-xl border p-6"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-300 uppercase">
+                    01 · Self-Serve
+                  </span>
+                  <span className="rounded bg-slate-800 px-2.5 py-0.5 font-mono text-[10px] text-slate-300">
+                    FOR DEV TEAMS
+                  </span>
                 </div>
-                <div className="mt-6">
-                  <UnlockReportButton auditId={data.id} lockedCount={lockedCount} />
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-3xl font-black text-white">$29</span>
+                  <span className="text-xs text-slate-400">/ one-time</span>
                 </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
+                  Unlock all {totalIssuesCount} hidden issues, exact file
+                  locations &amp; copy-paste code patches for your team.
+                </p>
               </div>
-
-              {/* 2. $499 Done-For-You Sprint (RECOMMENDED) */}
-              <div style={{ backgroundColor: "#0A1329", borderColor: "#38BDF8", boxShadow: "0 0 36px rgba(56, 189, 248, 0.16)" }} className="flex flex-col justify-between rounded-xl border-2 p-6">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span style={{ color: "#7DD3FC" }} className="font-mono text-xs font-bold uppercase">02 · Bug Fix Sprint</span>
-                    <span style={{ backgroundColor: "#38BDF8", color: "#020617" }} className="rounded px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wide">
-                      RECOMMENDED · 48H
-                    </span>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-black text-white">$499</span>
-                    <span className="text-xs text-slate-300">/ fixed sprint</span>
-                  </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-                    Our engineers directly patch every frontend, mobile UI, checkout &amp; security bug caught in this scan.
-                  </p>
-                </div>
-                <a
-                  href="#done-for-you"
-                  style={{ backgroundColor: "#38BDF8", color: "#020617" }}
-                  className="mt-6 block w-full rounded-lg py-3 text-center text-xs font-extrabold shadow-lg transition hover:opacity-90"
-                >
-                  Book $499 Fix Sprint →
-                </a>
-              </div>
-
-              {/* 3. $799+/mo 24/7 Guard & Maintenance */}
-              <div style={{ backgroundColor: "#0A1124", borderColor: "#1E293B" }} className="flex flex-col justify-between rounded-xl border p-6">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-slate-300 uppercase">03 · 24/7 Full Guard</span>
-                    <span className="rounded border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-[10px] text-sky-300">SCALED BY SITE</span>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-black text-white">$799+</span>
-                    <span className="text-xs text-slate-400">/ month</span>
-                  </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-                    24/7 continuous frontend &amp; checkout guard with instant Slack/WhatsApp alerts + ongoing maintenance.
-                  </p>
-                </div>
-                <a
-                  href="/contact?plan=guard-799"
-                  style={{ backgroundColor: "#0F172A", borderColor: "#334155", color: "#FFFFFF" }}
-                  className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400"
-                >
-                  Start 24/7 Guard &amp; Care →
-                </a>
+              <div className="mt-6">
+                <UnlockReportButton
+                  auditId={data.id}
+                  lockedCount={lockedCount}
+                />
               </div>
             </div>
+
+            {/* 2. $499 Done-For-You Sprint (RECOMMENDED) */}
+            <div
+              style={{
+                backgroundColor: '#0A1329',
+                borderColor: '#38BDF8',
+                boxShadow: '0 0 36px rgba(56, 189, 248, 0.16)',
+              }}
+              className="flex flex-col justify-between rounded-xl border-2 p-6"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    style={{ color: '#7DD3FC' }}
+                    className="font-mono text-xs font-bold uppercase"
+                  >
+                    02 · Bug Fix Sprint
+                  </span>
+                  <span
+                    style={{ backgroundColor: '#38BDF8', color: '#020617' }}
+                    className="rounded px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wide"
+                  >
+                    RECOMMENDED · 48H
+                  </span>
+                </div>
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-3xl font-black text-white">$499</span>
+                  <span className="text-xs text-slate-300">/ fixed sprint</span>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
+                  Our engineers directly patch every frontend, mobile UI,
+                  checkout &amp; security bug caught in this scan.
+                </p>
+              </div>
+              <a
+                href="#done-for-you"
+                style={{ backgroundColor: '#38BDF8', color: '#020617' }}
+                className="mt-6 block w-full rounded-lg py-3 text-center text-xs font-extrabold shadow-lg transition hover:opacity-90"
+              >
+                Book $499 Fix Sprint →
+              </a>
+            </div>
+
+            {/* 3. $799+/mo 24/7 Guard & Maintenance */}
+            <div
+              style={{ backgroundColor: '#0A1124', borderColor: '#1E293B' }}
+              className="flex flex-col justify-between rounded-xl border p-6"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-300 uppercase">
+                    03 · 24/7 Full Guard
+                  </span>
+                  <span className="rounded border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-[10px] text-sky-300">
+                    SCALED BY SITE
+                  </span>
+                </div>
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-3xl font-black text-white">$799+</span>
+                  <span className="text-xs text-slate-400">/ month</span>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
+                  24/7 continuous frontend &amp; checkout guard with instant
+                  Slack/WhatsApp alerts + ongoing maintenance.
+                </p>
+              </div>
+              <a
+                href="/contact?plan=guard-799"
+                style={{
+                  backgroundColor: '#0F172A',
+                  borderColor: '#334155',
+                  color: '#FFFFFF',
+                }}
+                className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400"
+              >
+                Start 24/7 Guard &amp; Care →
+              </a>
+            </div>
+          </div>
         )}
 
         {totalIssuesCount > 0 && (

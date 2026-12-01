@@ -1,4 +1,3 @@
-// inngest/client.ts
 import { Inngest } from 'inngest';
 
-export const inngest = new Inngest({ id: 'webxray' });
+export const inngest = new Inngest({ id: 'drelvix' });
