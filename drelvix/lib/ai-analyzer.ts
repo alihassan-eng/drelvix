@@ -270,6 +270,64 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
+  // 13. Weak CSP Directives (unsafe-eval / open connect-src)
+  const weakCsp = t.securityHeaders.weakCspDirectives || [];
+  if (weakCsp.length > 0) {
+    issues.push({
+      id: 'weak-csp-directives',
+      category: 'SECURITY',
+      severity: 'CRITICAL',
+      title: `Permissive CSP Directives Detected: ${weakCsp.join(', ')}`,
+      businessImpact: 'Overly broad Content-Security-Policy rules allow injected third-party scripts to exfiltrate customer checkout data.',
+      technicalFix: isNextJs
+        ? `// Restrict connect-src & remove unsafe-eval in next.config.ts:\nContent-Security-Policy: default-src 'self'; script-src 'self' https://trusted-cdn.com; connect-src 'self' https://yourdomain.com;`
+        : `Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://yourdomain.com;`,
+    });
+  }
+
+  // 14. Missing Subresource Integrity (SRI) on External Scripts
+  if ((t.siteHealth?.missingSriScriptsCount || 0) > 0) {
+    issues.push({
+      id: 'missing-sri',
+      category: 'SECURITY',
+      severity: 'WARNING',
+      title: `Zero Subresource Integrity (SRI) on ${t.siteHealth.missingSriScriptsCount} External Script(s)`,
+      businessImpact: 'External CDN scripts lack cryptographic integrity hashes, exposing your storefront to supply-chain script tampering.',
+      technicalFix: `<script src="https://example.com" integrity="sha384-REPLACE_WITH_SHA384_HASH" crossorigin="anonymous"></script>`,
+    });
+  }
+
+  // 15. Forms Missing Explicit CSRF Token Input
+  if ((t.siteHealth?.formsWithoutCsrfCount || 0) > 0) {
+    issues.push({
+      id: 'missing-csrf-token',
+      category: 'SECURITY',
+      severity: 'WARNING',
+      title: `Missing CSRF Token Input on ${t.siteHealth.formsWithoutCsrfCount} Form(s)`,
+      businessImpact: 'Forms without anti-CSRF tokens or strict SameSite/Origin validation can be triggered silently from malicious third-party sites.',
+      technicalFix: `<form method="POST">\n  <input type="hidden" name="csrf_token" value="{{ serverGeneratedCsrfToken }}" />\n  <!-- form fields -->\n</form>`,
+    });
+  }
+
+  // 16. Brand Trust: Bare Social Links & Personal Support Email
+  const bareSocials = t.siteHealth?.bareSocialLinks || [];
+  if (bareSocials.length > 0 || t.siteHealth?.hasPersonalSupportEmail) {
+    const trustIssues = [
+      bareSocials.length > 0 ? `${bareSocials.length} bare social link(s) resolving to platform homepage` : null,
+      t.siteHealth?.hasPersonalSupportEmail ? 'personal free webmail used for business support' : null,
+    ]
+      .filter(Boolean)
+      .join(' & ');
+    issues.push({
+      id: 'brand-trust-links',
+      category: 'SEO',
+      severity: 'WARNING',
+      title: `Brand Trust Gap: ${trustIssues}`,
+      businessImpact: 'Broken social profile links and generic free email addresses lower buyer trust during high-ticket checkout.',
+      technicalFix: `<a href="https://linkedin.com">LinkedIn</a>\n<a href="mailto:support@yourdomain.com">support@yourdomain.com</a>`,
+    });
+  }
+
   const securityScore = t.finalUrl.startsWith('https://')
     ? Math.max(40, 100 - (missingCsp ? 16 : 0) - (missingXFrame ? 14 : 0) - (t.securityHeaders.strictTransportSecurity ? 0 : 10))
     : 35;

@@ -40,6 +40,7 @@ export interface XrayTelemetry {
     xContentTypeOptions: boolean;
     permissionsPolicy: boolean;
     wildcardCors: boolean;
+    weakCspDirectives: string[];
   };
   siteHealth: {
     hasRobotsTxt: boolean;
@@ -49,6 +50,10 @@ export interface XrayTelemetry {
     brokenSampleLinks: Array<{ href: string; status: number }>;
     brokenFormsCount: number;
     checkoutFlowIssue: string | null;
+    missingSriScriptsCount: number;
+    formsWithoutCsrfCount: number;
+    bareSocialLinks: string[];
+    hasPersonalSupportEmail: boolean;
   };
   runtimeErrors: {
     pageErrors: string[];
@@ -107,6 +112,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
   const browserlessEndpoint = rawBrowserless
     ? rawBrowserless.startsWith('ws')
       ? rawBrowserless
+      : `wss://production-sfo.browserless.io?token=${rawBrowserless}`
     : undefined;
 
   const browser = browserlessEndpoint
@@ -218,6 +224,37 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
         .map((a) => (a as HTMLAnchorElement).href)
         .filter((href) => href.startsWith(window.location.origin) && !href.includes('#'));
 
+      const missingSriScriptsCount = Array.from(document.querySelectorAll('script[src]')).filter((sc) => {
+        const src = sc.getAttribute('src') || '';
+        return /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin) && !sc.hasAttribute('integrity');
+      }).length;
+
+      const formsWithoutCsrfCount = forms.filter((f) => {
+        const inputs = Array.from(f.querySelectorAll('input'));
+        if (inputs.length === 0) return false;
+        const hasCsrf = inputs.some((inp) =>
+          /csrf|xsrf|_token|authenticity_token|nonce/i.test(`${inp.name} ${inp.id}`)
+        );
+        return !hasCsrf;
+      }).length;
+
+      const bareSocialLinks = Array.from(document.querySelectorAll('a[href]'))
+        .map((a) => (a as HTMLAnchorElement).href)
+        .filter((href) => {
+          try {
+            const u = new URL(href);
+            const isSocial = /(linkedin|twitter|x|facebook|instagram|github)\.com$/i.test(u.hostname.replace(/^www\./, ''));
+            return isSocial && (u.pathname === '/' || u.pathname === '');
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, 5);
+
+      const hasPersonalSupportEmail = Array.from(document.querySelectorAll('a[href^="mailto:"]')).some((a) =>
+        /@(gmail|yahoo|hotmail|outlook)\.com/i.test(a.getAttribute('href') || '')
+      );
+
       const isProductOrPricingPage = /\/(product|products|shop|store|pricing|plans|book|checkout|cart|service)/i.test(
         window.location.pathname
       );
@@ -237,6 +274,10 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       }
 
       return {
+        missingSriScriptsCount,
+        formsWithoutCsrfCount,
+        bareSocialLinks,
+        hasPersonalSupportEmail,
         detectedStack: stack,
         metaCsp,
         exposedSecretHints,
@@ -479,6 +520,15 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
         xContentTypeOptions: Boolean(headers['x-content-type-options']),
         permissionsPolicy: Boolean(headers['permissions-policy']),
         wildcardCors: headers['access-control-allow-origin'] === '*',
+        weakCspDirectives: (() => {
+          const csp = (headers['content-security-policy'] || '').toLowerCase();
+          if (!csp) return [];
+          const flags: string[] = [];
+          if (csp.includes("'unsafe-eval'")) flags.push("script-src 'unsafe-eval'");
+          if (/connect-src[^;]*\shttps:(?!\/\/)/.test(csp)) flags.push('open connect-src https:');
+          if (/default-src[^;]*\*/.test(csp)) flags.push('wildcard default-src *');
+          return flags;
+        })(),
       },
       siteHealth: {
         hasRobotsTxt: robotsStatus === 200,
@@ -488,6 +538,10 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
         brokenSampleLinks,
         brokenFormsCount: domData.brokenFormsCount,
         checkoutFlowIssue: domData.checkoutFlowIssue,
+        missingSriScriptsCount: domData.missingSriScriptsCount,
+        formsWithoutCsrfCount: domData.formsWithoutCsrfCount,
+        bareSocialLinks: domData.bareSocialLinks,
+        hasPersonalSupportEmail: domData.hasPersonalSupportEmail,
       },
       runtimeErrors: {
         pageErrors: pageErrors.slice(0, 10),
