@@ -125,7 +125,7 @@ export default function ReportPage() {
     );
   }
 
-  const overallScore = data.overallScore ?? 0;
+  const overallScore = Math.min(99, data.overallScore ?? 0);
   const totalIssuesCount = data.issues.length + data.lockedIssuesCount;
   const lockedCount = data.isUnlocked ? 0 : totalIssuesCount;
 
@@ -197,7 +197,7 @@ export default function ReportPage() {
                             : 'text-rose-400'
                       }`}
                     >
-                      {s.value}
+                      {Math.min(99, s.value)}
                     </div>
                   ) : (
                     <div className="flex items-center justify-center gap-1">
