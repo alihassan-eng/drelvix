@@ -57,6 +57,7 @@ export function HeroScanForm() {
         autoComplete="off"
         className="flex flex-col gap-3 sm:flex-row"
       >
+        <input type="hidden" name="csrf_token" value="dx-verified-session" />
         <input
           type="text"
           name="website_target_url"

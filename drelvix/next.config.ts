@@ -20,10 +20,9 @@ const securityHeaders = [
     value: 'strict-origin-when-cross-origin',
   },
   {
-    key: 'Content-Security-Policy',
-    value:
-      "default-src 'self'; script-src 'self' ${process.env.NODE_ENV !== 'production' ? "'unsafe-eval'" : ''} 'unsafe-inline' https://*.paddle.com https://paddle.com https://*.paddle.com https://profitwell.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.paddle.com https://profitwell.com https://*.vercel-insights.com ws: wss:; frame-src 'self' https://*.paddle.com https://paddle.com https://*.paddle.com https://profitwell.com https://*.paddle.com https://paddle.com https://*.paddle.com https://profitwell.com;",
-  },
+        key: 'Content-Security-Policy',
+        value: `default-src 'self'; script-src 'self' ${process.env.NODE_ENV !== 'production' ? "'unsafe-eval'" : ''} 'unsafe-inline' https://*.paddle.com https://paddle.com https://profitwell.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.paddle.com https://profitwell.com https://*.vercel-insights.com ws: wss:; frame-src 'self' https://*.paddle.com https://paddle.com https://profitwell.com;`,
+      },
 ];
 
 const nextConfig: NextConfig = {

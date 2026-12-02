@@ -324,7 +324,7 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
       severity: 'WARNING',
       title: `Brand Trust Gap: ${trustIssues}`,
       businessImpact: 'Broken social profile links and generic free email addresses lower buyer trust during high-ticket checkout.',
-      technicalFix: `<a href="https://linkedin.com">LinkedIn</a>\n<a href="mailto:support@yourdomain.com">support@yourdomain.com</a>`,
+      technicalFix: `<a href="https://www.linkedin.com/in/alihassan-eng/">LinkedIn</a>\n<a href="mailto:support@yourdomain.com">support@yourdomain.com</a>`,
     });
   }
 
