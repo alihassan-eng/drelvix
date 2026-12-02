@@ -10,17 +10,19 @@ interface DoneForYouCardProps {
 }
 
 export function DoneForYouCard({ auditId, targetUrl }: DoneForYouCardProps) {
+  const [agreed, setAgreed] = useState(false);
   const [status, setStatus] = useState<'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR'>('IDLE');
   const [errorMsg, setErrorMsg] = useState('');
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!agreed) return;
     setStatus('LOADING');
     setErrorMsg('');
 
     const formData = new FormData(e.currentTarget);
     formData.append('auditId', auditId);
-    formData.append('targetUrl', targetUrl);
+    formData.append('targetUrl', `[48H $499 SPRINT | NDA ACCEPTED] ${targetUrl}`);
 
     const res = await submitFixLead(formData);
 
@@ -63,24 +65,46 @@ export function DoneForYouCard({ auditId, targetUrl }: DoneForYouCardProps) {
           ✓ REQUEST LOGGED · Our lead engineer will email your fixed-price sprint plan within 4 hours.
         </div>
       ) : (
-        <form onSubmit={handleSubmit} autoComplete="off" className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <input
-            type="email"
-            name="email"
-            required
-            autoComplete="off"
-            disabled={status === 'LOADING'}
-            placeholder="Enter your work email..."
-            className="flex-1 rounded-lg border border-slate-700 bg-[#060B18] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={status === 'LOADING'}
-            style={{ backgroundColor: '#38BDF8', color: '#020617' }}
-            className="cursor-pointer rounded-lg px-6 py-3 text-xs font-extrabold tracking-wide uppercase transition hover:opacity-90 disabled:opacity-50"
-          >
-            {status === 'LOADING' ? 'Dispatching...' : 'Book $499 Fix Sprint →'}
-          </button>
+        <form onSubmit={handleSubmit} autoComplete="off" className="mt-5 space-y-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-800 bg-[#060B18] p-3 text-xs leading-relaxed text-slate-300">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-sky-400"
+            />
+            <span>
+              I agree to the{' '}
+              <Link href="/nda" target="_blank" className="font-semibold text-sky-400 underline">
+                Mutual NDA &amp; Liability Cap
+              </Link>{' '}
+              and{' '}
+              <Link href="/terms" target="_blank" className="font-semibold text-sky-400 underline">
+                Terms of Service
+              </Link>{' '}
+              for this $499 Fix Sprint.
+            </span>
+          </label>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="email"
+              name="email"
+              required
+              autoComplete="off"
+              disabled={status === 'LOADING'}
+              placeholder="Enter your work email..."
+              className="flex-1 rounded-lg border border-slate-700 bg-[#060B18] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={!agreed || status === 'LOADING'}
+              style={{ backgroundColor: '#38BDF8', color: '#020617' }}
+              className="cursor-pointer rounded-lg px-6 py-3 text-xs font-extrabold tracking-wide uppercase transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {status === 'LOADING' ? 'Dispatching...' : 'Book $499 Fix Sprint →'}
+            </button>
+          </div>
         </form>
       )}
       {status === 'ERROR' && <p className="mt-2 text-xs text-rose-400">{errorMsg}</p>}
