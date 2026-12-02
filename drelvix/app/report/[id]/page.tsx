@@ -343,52 +343,49 @@ export default function ReportPage() {
             </div>
           </div>
         )}
-        {/* Real-Research Business Impact Analysis */}
-        <div className="mt-8 rounded-2xl border border-slate-800 bg-[#0A1124] p-6 sm:p-8">
-          <p className="font-mono text-xs font-bold tracking-wider text-sky-400 uppercase">
-            EMPIRICAL CONVERSION &amp; REVENUE IMPACT
-          </p>
-          <h2 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-            How Mobile Friction &amp; Security Gaps Affect Paid Traffic
-          </h2>
+        {/* Real-Research Business Impact Analysis (Dynamic based on issues found) */}
+        {totalIssuesCount > 0 ? (
+          <div className="mt-8 rounded-2xl border border-slate-800 bg-[#0A1124] p-6 sm:p-8">
+            <p className="font-mono text-xs font-bold tracking-wider text-sky-400 uppercase">
+              EMPIRICAL CONVERSION &amp; REVENUE IMPACT
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+              How Mobile Friction &amp; Security Gaps Affect Paid Traffic
+            </h2>
 
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-5">
-              <h3 className="text-sm font-bold text-rose-300">
-                📉 Current Conversion Drop-Off (Industry Benchmarks)
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                According to{' '}
-                <strong className="text-white">
-                  Google/SOASTA Mobile Speed Research
-                </strong>
-                , 53% of mobile visitors abandon pages that take over 3 seconds
-                to become interactive, while{' '}
-                <strong className="text-white">Baymard Institute</strong>{' '}
-                checkout usability studies show mobile layout and form friction
-                drive up to 70% cart abandonment. With {totalIssuesCount} active
-                barrier(s) detected, paid ad clicks leave before converting.
-              </p>
-            </div>
+            <div className="mt-5 grid gap-5 md:grid-cols-2">
+              <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-5">
+                <h3 className="text-sm font-bold text-rose-300">
+                  📉 Current Conversion Drop-Off (Industry Benchmarks)
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                  According to <strong className="text-white">Google/SOASTA Mobile Speed Research</strong>, 53% of mobile visitors abandon pages that take over 3 seconds to become interactive, while <strong className="text-white">Baymard Institute</strong> checkout usability studies show mobile layout and form friction drive up to 70% cart abandonment. With {totalIssuesCount} active barrier(s) detected, paid ad clicks leave before converting.
+                </p>
+              </div>
 
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/15 p-5">
-              <h3 className="text-sm font-bold text-emerald-300">
-                📈 Measurable Recovery After Remediation
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                <strong className="text-white">
-                  Deloitte &amp; Google&apos;s Milliseconds Make Millions
-                </strong>{' '}
-                study found that improving mobile load responsiveness and
-                removing above-the-fold UI friction lifts retail and lead
-                conversions by{' '}
-                <strong className="text-white">8.4% to 10.1%</strong>—generating
-                higher revenue from the exact same ad spend once all{' '}
-                {totalIssuesCount} findings are patched.
-              </p>
+              <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/15 p-5">
+                <h3 className="text-sm font-bold text-emerald-300">
+                  📈 Measurable Recovery After Remediation
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                  <strong className="text-white">Deloitte &amp; Google&apos;s Milliseconds Make Millions</strong> study found that improving mobile load responsiveness and removing above-the-fold UI friction lifts retail and lead conversions by <strong className="text-white">8.4% to 10.1%</strong>—generating higher revenue from the exact same ad spend once all {totalIssuesCount} findings are patched.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="mt-8 rounded-2xl border border-emerald-500/30 bg-emerald-950/15 p-6 sm:p-8">
+            <p className="font-mono text-xs font-bold tracking-wider text-emerald-400 uppercase">
+              CONVERSION &amp; REVENUE POSTURE · VERIFIED CLEAN
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+              Zero Mobile Friction Detected — Paid Traffic Protected
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Your mobile viewports (360px, 390px &amp; 430px), checkout paths, and security headers passed all Drelvix checks with <strong className="text-white">0 active barriers</strong>. Enable <strong className="text-emerald-300">24/7 Full Guard</strong> to ensure future code deploys or third-party scripts never introduce silent regressions.
+            </p>
+          </div>
+        )}
 
         {/* Detected Issues */}
         <div className="mt-10">
