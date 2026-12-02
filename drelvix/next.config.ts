@@ -9,6 +9,8 @@ const securityHeaders = [
     key: 'X-Frame-Options',
     value: 'SAMEORIGIN',
   },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
+          { key: 'Access-Control-Allow-Origin', value: 'https://vercel.app' },
   {
     key: 'X-Content-Type-Options',
     value: 'nosniff',
