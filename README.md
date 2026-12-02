@@ -58,6 +58,6 @@ Drelvix is a full-stack B2B SaaS diagnostic engine that inspects any live websit
 ## Author
 
 **Ali Hassan** — Full-Stack Product Engineer  
-- **Live Product:** [https://webxray-virid.vercel.app/](https://webxray-virid.vercel.app/)
+- **Live Product:** [https://drelvix-dun.vercel.app/](https://drelvix-dun.vercel.app/)
 - **LinkedIn:** [https://www.linkedin.com/in/alihassan-eng/](https://www.linkedin.com/in/alihassan-eng/)
-- **X (Twitter):** [@alihassan_eng](https://x.com/alihassan_eng) | [@WebXrayApp](https://x.com/WebXrayApp)
+- **X (Twitter):** [@alihassan_eng](https://x.com/alihassan_eng) | [@DrelvixApp](https://x.com/DrelvixApp)
