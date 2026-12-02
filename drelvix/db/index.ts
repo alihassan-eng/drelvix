@@ -8,11 +8,21 @@ import * as schema from './schema';
 
 const isLocalDev = process.env.NODE_ENV === 'development';
 const LOCAL_DB_FILE = path.join(process.cwd(), '.local-audits.json');
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const client = neon(process.env.DATABASE_URL!);
 export const db = drizzle(client, { schema });
 
 type AuditRow = typeof schema.audits.$inferSelect;
+
+export function extractBaseDomain(rawUrl: string): string {
+  try {
+    const normalized = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
+    return new URL(normalized).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return rawUrl.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+  }
+}
 
 async function readLocalAudits(): Promise<AuditRow[]> {
   try {
@@ -27,7 +37,47 @@ async function writeLocalAudits(rows: AuditRow[]) {
   await fs.writeFile(LOCAL_DB_FILE, JSON.stringify(rows, null, 2), 'utf-8');
 }
 
+export async function hasActiveSevenDayPass(targetUrl: string): Promise<string | null> {
+  const domain = extractBaseDomain(targetUrl);
+  if (!domain) return null;
+  const cutoff = new Date(Date.now() - SEVEN_DAYS_MS);
+
+  if (isLocalDev) {
+    const rows = await readLocalAudits();
+    const active = rows.find(
+      (r) =>
+        r.isUnlocked &&
+        r.paymentId !== '7day-domain-pass' &&
+        extractBaseDomain(r.targetUrl) === domain &&
+        new Date(r.createdAt) >= cutoff
+    );
+    return active ? `7day-pass:${active.id.slice(0, 8)}` : null;
+  }
+
+  const recentUnlocked = await db
+    .select({
+      id: schema.audits.id,
+      targetUrl: schema.audits.targetUrl,
+      paymentId: schema.audits.paymentId,
+    })
+    .from(schema.audits)
+    .where(
+      sql`${schema.audits.isUnlocked} = true AND ${schema.audits.createdAt} >= ${cutoff}` as never
+    );
+
+  const match = recentUnlocked.find(
+    (r) =>
+      r.paymentId !== '7day-domain-pass' &&
+      extractBaseDomain(r.targetUrl) === domain
+  );
+
+  return match ? `7day-pass:${match.id.slice(0, 8)}` : null;
+}
+
 export async function createAuditRecord(targetUrl: string) {
+  const activePassId = await hasActiveSevenDayPass(targetUrl);
+  const autoUnlocked = Boolean(activePassId);
+
   if (isLocalDev) {
     const rows = await readLocalAudits();
     const id = crypto.randomUUID();
@@ -43,8 +93,8 @@ export async function createAuditRecord(targetUrl: string) {
       seoScore: null,
       screenshotUrl: null,
       issues: null,
-      isUnlocked: false,
-      paymentId: null,
+      isUnlocked: autoUnlocked,
+      paymentId: activePassId,
       leadEmail: null,
       createdAt: new Date(),
     });
@@ -54,7 +104,12 @@ export async function createAuditRecord(targetUrl: string) {
 
   const [created] = await db
     .insert(schema.audits)
-    .values({ targetUrl, status: 'PENDING' })
+    .values({
+      targetUrl,
+      status: 'PENDING',
+      isUnlocked: autoUnlocked,
+      paymentId: activePassId,
+    })
     .returning({ id: schema.audits.id });
   return created;
 }
