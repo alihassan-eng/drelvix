@@ -125,9 +125,9 @@ export function UnlockReportButton({
           type="button"
           disabled={!agreed}
           onClick={handleCheckout}
-          className="w-full cursor-pointer rounded-xl whitespace-nowrap bg-amber-400 py-3 text-xs font-bold text-slate-950 transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          className="w-full cursor-pointer rounded-xl bg-amber-400 px-4 py-3 leading-snug text-center text-xs font-bold text-slate-950 transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {isOpening ? 'Opening Secure Checkout...' : 'Unlock Full Report + 7-Day Domain Pass ($29) →'}
+          {isOpening ? 'Opening Secure Checkout...' : 'Unlock Full Report + 7-Day Pass ($29) →'}
         </button>
       )}
     </div>
