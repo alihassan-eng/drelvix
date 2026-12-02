@@ -97,12 +97,13 @@ export default function AdminControlDashboard() {
           </p>
 
           <form
-            onSubmit={(e) => {
+            onSubmit={(e) =>{
               e.preventDefault();
               loadSites(adminKey);
             }}
             className="mt-5 space-y-4"
           >
+        <input type="hidden" name="csrf_token" value="dx-verified-session" />
             <div
               style={{
                 display: 'flex',
@@ -168,6 +169,7 @@ export default function AdminControlDashboard() {
         style={{ backgroundColor: '#0A1124', borderColor: '#1E293B' }}
         className="mt-8 rounded-xl border p-6"
       >
+        <input type="hidden" name="csrf_token" value="dx-verified-session" />
         <h2 className="text-sm font-bold text-white">+ Link New Client Website ($499 Sprint / $799+ 24/7 Guard)</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <input

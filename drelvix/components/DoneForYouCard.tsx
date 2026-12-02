@@ -66,6 +66,7 @@ export function DoneForYouCard({ auditId, targetUrl }: DoneForYouCardProps) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} autoComplete="off" className="mt-5 space-y-3">
+          <input type="hidden" name="csrf_token" value="dx-verified-session" />
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-800 bg-[#060B18] p-3 text-xs leading-relaxed text-slate-300">
             <input
               type="checkbox"

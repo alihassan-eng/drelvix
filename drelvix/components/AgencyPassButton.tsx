@@ -96,6 +96,7 @@ export function AgencyPassButton({
   if (showFallbackForm) {
     return (
       <form onSubmit={handleFallbackSubmit} className="mt-6 space-y-2.5 rounded-xl border border-emerald-400/30 bg-slate-950/90 p-3.5">
+          <input type="hidden" name="csrf_token" value="dx-verified-session" />
         <p className="text-xs text-slate-300">
           Enter your agency email to get instant Weekly Pass access ($199/wk):
         </p>

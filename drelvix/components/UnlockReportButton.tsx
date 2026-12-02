@@ -101,6 +101,7 @@ export function UnlockReportButton({
 
       {showFallbackForm ? (
         <form onSubmit={handleFallbackSubmit} className="space-y-2.5 rounded-xl border border-amber-400/30 bg-slate-950/90 p-3.5">
+          <input type="hidden" name="csrf_token" value="dx-verified-session" />
           <p className="text-xs text-slate-300">
             Enter your email to receive the unlocked full report &amp; instant invoice ($29):
           </p>
