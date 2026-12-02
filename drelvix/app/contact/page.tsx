@@ -3,29 +3,30 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { SITE_CONFIG } from '@/lib/site-config';
-import { submitFixLead } from '@/app/actions/lead';
+import { submitContactDispatch } from '@/app/actions/contact';
 
 export default function ContactPage() {
   const [agreed, setAgreed] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<'$499 Bug Fix Sprint' | '$799+/mo 24/7 Full Guard'>('$499 Bug Fix Sprint');
   const [status, setStatus] = useState<'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR'>('IDLE');
-
-  const cleanPhone = SITE_CONFIG.whatsappNumber.replace(/\D/g, '');
-  const whatsappText = encodeURIComponent(
-    `Hi Drelvix team! I accept your Mutual NDA & Terms and want to start the ${selectedPlan}.`
-  );
+  const [errorMsg, setErrorMsg] = useState('');
 
   async function handlePlanSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!agreed) return;
     setStatus('LOADING');
-    const formData = new FormData(e.currentTarget);
-    const site = String(formData.get('website') || '');
-    formData.append('auditId', 'contact-dispatch');
-    formData.append('targetUrl', `[${selectedPlan} | NDA ACCEPTED] ${site}`);
+    setErrorMsg('');
 
-    const res = await submitFixLead(formData);
-    setStatus(res.success ? 'SUCCESS' : 'ERROR');
+    const formData = new FormData(e.currentTarget);
+    formData.append('plan', selectedPlan);
+
+    const res = await submitContactDispatch(formData);
+    if (res.success) {
+      setStatus('SUCCESS');
+    } else {
+      setStatus('ERROR');
+      setErrorMsg(res.error || 'Failed to send request.');
+    }
   }
 
   return (
@@ -115,15 +116,16 @@ export default function ContactPage() {
             style={{ backgroundColor: '#38BDF8', color: '#020617' }}
             className="w-full cursor-pointer rounded-xl py-3.5 text-sm font-extrabold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {status === 'LOADING' ? 'Submitting...' : `Confirm & Request ${selectedPlan} →`}
+            {status === 'LOADING' ? 'Sending Request...' : `Confirm & Request ${selectedPlan} →`}
           </button>
+          {status === 'ERROR' && <p className="text-xs text-rose-400">{errorMsg}</p>}
         </form>
       )}
 
-      {/* WhatsApp & Direct Email (Enabled after NDA checkbox) */}
+      {/* WhatsApp QR Link & Direct Email */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <a
-          href={agreed ? `https://wa.me{cleanPhone}?text=${whatsappText}` : undefined}
+          href={agreed ? 'https://wa.me/qr/2AMP6KKBNIIYH1' : undefined}
           onClick={(e) => {
             if (!agreed) e.preventDefault();
           }}
