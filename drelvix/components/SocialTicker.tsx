@@ -3,13 +3,13 @@
 import { useEffect, useRef } from 'react';
 
 const SOCIALS = [
-  { name: 'LinkedIn', handle: '@alihassan-eng', href: 'https://linkedin.com', color: 'text-sky-400' },
-  { name: 'X', handle: '@alihassan_eng', href: 'https://x.com', color: 'text-slate-200' },
-  { name: 'GitHub', handle: '@alihassan-eng', href: 'https://github.com', color: 'text-cyan-400' },
-  { name: 'YouTube', handle: '@alihassan_eng', href: 'https://youtube.com', color: 'text-rose-400' },
-  { name: 'Instagram', handle: '@alihassan_eng', href: 'https://instagram.com', color: 'text-pink-400' },
-  { name: 'TikTok', handle: '@alihassan_eng', href: 'https://tiktok.com', color: 'text-emerald-300' },
-  { name: 'Facebook', handle: '@alihassan_eng', href: 'https://facebook.com', color: 'text-blue-400' },
+  { name: 'LinkedIn', handle: '@alihassan-eng', href: 'https://://linkedin.com', color: 'text-sky-400' },
+  { name: 'X', handle: '@alihassan_eng', href: 'https://://x.com', color: 'text-slate-200' },
+  { name: 'GitHub', handle: '@alihassan-eng', href: 'https://://github.com', color: 'text-cyan-400' },
+  { name: 'YouTube', handle: '@alihassan_eng', href: 'https://://youtube.com', color: 'text-rose-400' },
+  { name: 'Instagram', handle: '@alihassan_eng', href: 'https://://instagram.com', color: 'text-pink-400' },
+  { name: 'TikTok', handle: '@alihassan_eng', href: 'https://://tiktok.com', color: 'text-emerald-300' },
+  { name: 'Facebook', handle: '@alihassan_eng', href: 'https://://facebook.com', color: 'text-blue-400' },
 ];
 
 export function SocialTicker() {
