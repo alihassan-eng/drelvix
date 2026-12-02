@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { runAuditDirect } from '@/lib/run-audit-direct';
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
@@ -90,7 +91,7 @@ export async function PATCH(req: Request) {
     if (process.env.NODE_ENV === 'production' && process.env.INNGEST_EVENT_KEY) {
       await inngest.send({ name: 'audit/started', data: jobPayload });
     } else {
-      void runAuditDirect(jobPayload);
+      after(async () => { await runAuditDirect(jobPayload) });
     }
 
     return NextResponse.json({ triggered: true, auditId: newAudit.id });
