@@ -209,7 +209,7 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
   }
 
   // 10. Slow Mobile Load Speed & Heavy Uncompressed Images
-  if (t.timing.loadEventMs > 2500 || t.timing.totalRequests > 60 || (t.domAndSeo.largeImages?.length ?? 0) > 0) {
+  if (t.timing.loadEventMs > 2500  || (t.domAndSeo.largeImages?.length ?? 0) > 0) {
     const heavyImg = t.domAndSeo.largeImages?.at(0);
     issues.push({
       id: 'perf-load',
