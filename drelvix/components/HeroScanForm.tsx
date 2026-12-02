@@ -78,7 +78,7 @@ export function HeroScanForm() {
           className="w-full shrink-0 cursor-pointer rounded-xl bg-emerald-500 px-7 py-3.5 text-base font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-emerald-600/80 sm:w-auto sm:py-4"
         >
           {busy ? (
-            <span className="inline-flex items-center justify-center gap-2">
+            <span className="inline-flex items-center justify-center gap-3.5">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
               Preparing Audit...
             </span>
