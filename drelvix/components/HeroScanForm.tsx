@@ -55,7 +55,7 @@ export function HeroScanForm() {
       <form
         onSubmit={handleSubmit}
         autoComplete="off"
-        className="flex flex-col gap-3 sm:flex-row"
+        className="flex flex-col sm:flex-row sm:gap-3"
       >
         <input type="hidden" name="csrf_token" value="dx-verified-session" />
         <input
@@ -70,7 +70,7 @@ export function HeroScanForm() {
           autoCapitalize="none"
           spellCheck={false}
           placeholder="e.g. yourbusiness.com"
-          className="w-full min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3.5 text-base text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none disabled:opacity-60 sm:px-5 sm:py-4"
+          className="mb-3.5 w-full min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3.5 text-base text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none disabled:opacity-60 sm:mb-0 sm:px-5 sm:py-4"
         />
         <button
           type="submit"

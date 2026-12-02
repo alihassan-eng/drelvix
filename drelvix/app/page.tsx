@@ -43,7 +43,7 @@ export default function HomePage() {
     >
       <section className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-6 sm:pt-6">
         <div
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '32px' }}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '32px' }}
           className="items-start"
         >
           {/* Left Hero Column */}
@@ -53,9 +53,9 @@ export default function HomePage() {
                 backgroundColor: 'rgba(56, 189, 248, 0.08)',
                 borderColor: 'rgba(56, 189, 248, 0.35)',
               }}
-              className="mt-2 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-semibold tracking-widest text-sky-400 uppercase shadow-[0_0_20px_rgba(56,189,248,0.12)]"
+              className="mt-2 inline-flex max-w-full items-center gap-2.5 rounded-full border px-4 py-2 font-mono text-[9.5px] font-semibold tracking-wider text-sky-400 uppercase shadow-[0_0_20px_rgba(56,189,248,0.12)] sm:text-[11px] sm:tracking-widest"
             >
-              <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
+              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
               <span>DRELVIX RUNTIME WORKS · 24/7 FRONTEND GUARD</span>
             </div>
 
