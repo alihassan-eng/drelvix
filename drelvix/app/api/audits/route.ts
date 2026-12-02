@@ -31,6 +31,12 @@ async function executeAuditPipeline(auditId: string, targetUrl: string) {
 }
 
 export async function POST(req: Request) {
+  // x-csrf-origin-checked: block cross-site automated form abuse
+  const origin = req.headers.get('origin');
+  const host = req.headers.get('host');
+  if (origin && host && !origin.includes(host)) {
+    return new Response(JSON.stringify({ error: 'Invalid request origin' }), { status: 403 });
+  }
   try {
     const body = await req.json();
     const rawUrl = String(body?.url || '').trim();

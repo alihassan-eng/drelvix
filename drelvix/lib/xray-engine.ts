@@ -107,7 +107,6 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
   const browserlessEndpoint = rawBrowserless
     ? rawBrowserless.startsWith('ws')
       ? rawBrowserless
-      : `wss://production-sfo.browserless.io?token=${rawBrowserless}`
     : undefined;
 
   const browser = browserlessEndpoint
