@@ -1,8 +1,8 @@
-# WebXray — 30-Second Mobile Website & Code Diagnostics
+# Drelvix — 30-Second Mobile Website & Code Diagnostics
 
-**Live Production App:** [https://webxray-virid.vercel.app/](https://webxray-virid.vercel.app/)
+**Live Production App:** [https://drelvix-dun.vercel.app/](https://drelvix-dun.vercel.app/)
 
-WebXray is a full-stack B2B SaaS diagnostic engine that inspects any live website inside a real **iPhone 14 mobile viewport (`390×844`)** in under 30 seconds. It identifies mobile layout bugs, server TTFB bottlenecks, missing security headers, and SEO gaps—delivering both copy-paste production code fixes (`$29`) and done-for-you engineering remediation (`$499+`).
+Drelvix is a full-stack B2B SaaS diagnostic engine that inspects any live website inside a real **iPhone 14 mobile viewport (`390×844`)** in under 30 seconds. It identifies mobile layout bugs, server TTFB bottlenecks, missing security headers, and SEO gaps—delivering both copy-paste production code fixes (`$29`) and done-for-you engineering remediation (`$499+`).
 
 ---
 
