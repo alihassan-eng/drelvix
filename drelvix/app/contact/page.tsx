@@ -3,31 +3,15 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { SITE_CONFIG } from '@/lib/site-config';
-import { submitContactDispatch } from '@/app/actions/contact';
 
 export default function ContactPage() {
   const [agreed, setAgreed] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<'$499 Bug Fix Sprint' | '$799+/mo 24/7 Full Guard'>('$499 Bug Fix Sprint');
-  const [status, setStatus] = useState<'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR'>('IDLE');
-  const [errorMsg, setErrorMsg] = useState('');
 
-  async function handlePlanSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!agreed) return;
-    setStatus('LOADING');
-    setErrorMsg('');
-
-    const formData = new FormData(e.currentTarget);
-    formData.append('plan', selectedPlan);
-
-    const res = await submitContactDispatch(formData);
-    if (res.success) {
-      setStatus('SUCCESS');
-    } else {
-      setStatus('ERROR');
-      setErrorMsg(res.error || 'Failed to send request.');
-    }
-  }
+  const emailSubject = encodeURIComponent(`Drelvix Inquiry: ${selectedPlan}`);
+  const emailBody = encodeURIComponent(
+    `Hi Drelvix team,\n\nI have read and accepted your Mutual NDA, Liability Cap, and Terms of Service, and would like to start the ${selectedPlan}.\n\nWebsite URL: `
+  );
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 text-slate-300 sm:px-6 sm:py-16">
@@ -38,7 +22,7 @@ export default function ContactPage() {
         Book Fix Sprint ($499) or 24/7 Guard ($799+/mo)
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-        Select your engineering plan, accept our Mutual NDA &amp; Liability Cap below, and submit your website or message us directly on WhatsApp.
+        Select your engineering plan, accept our Mutual NDA &amp; Liability Cap below, and reach out directly via WhatsApp or Email.
       </p>
 
       {/* Plan Selector */}
@@ -87,69 +71,34 @@ export default function ContactPage() {
         </span>
       </label>
 
-      {/* Direct Onboarding Form */}
-      {status === 'SUCCESS' ? (
-        <div className="mt-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-5 text-sm font-semibold text-emerald-300">
-          ✅ Request received for {selectedPlan}! Our lead engineer will email your onboarding &amp; payment link within 2 hours.
-        </div>
-      ) : (
-        <form onSubmit={handlePlanSubmit} className="mt-6 space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              type="email"
-              name="email"
-              required
-              placeholder="Your work email..."
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
-            />
-            <input
-              type="text"
-              name="website"
-              required
-              placeholder="Website URL (e.g. yourstore.com)"
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={!agreed || status === 'LOADING'}
-            style={{ backgroundColor: '#38BDF8', color: '#020617' }}
-            className="w-full cursor-pointer rounded-xl py-3.5 text-sm font-extrabold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {status === 'LOADING' ? 'Sending Request...' : `Confirm & Request ${selectedPlan} →`}
-          </button>
-          {status === 'ERROR' && <p className="text-xs text-rose-400">{errorMsg}</p>}
-        </form>
-      )}
-
-      {/* WhatsApp QR Link & Direct Email */}
+      {/* Direct WhatsApp & Email Buttons (Unlocked after NDA Checkbox) */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <a
-          href={agreed ? 'https://wa.me/qr/2AMP6KKBNIIYH1' : undefined}
+          href={agreed ? 'https://wa.me' : undefined}
           onClick={(e) => {
             if (!agreed) e.preventDefault();
           }}
           target="_blank"
           rel="noopener noreferrer"
           aria-disabled={!agreed}
-          className={`inline-flex flex-1 items-center justify-center rounded-xl px-6 py-3.5 text-sm font-bold transition ${
+          className={`inline-flex flex-1 items-center justify-center rounded-xl px-6 py-4 text-sm font-bold transition ${
             agreed
               ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-              : 'cursor-not-allowed bg-emerald-500/30 text-slate-400'
+              : 'cursor-not-allowed bg-emerald-500/25 text-slate-400'
           }`}
         >
-          Chat on WhatsApp
+          Chat on WhatsApp →
         </a>
 
         <a
-          href={agreed ? `mailto:${SITE_CONFIG.supportEmail}?subject=${encodeURIComponent(selectedPlan)}` : undefined}
+          href={agreed ? `mailto:${SITE_CONFIG.supportEmail}?subject=${emailSubject}&body=${emailBody}` : undefined}
           onClick={(e) => {
             if (!agreed) e.preventDefault();
           }}
           aria-disabled={!agreed}
-          className={`inline-flex flex-1 items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-bold transition ${
+          className={`inline-flex flex-1 items-center justify-center rounded-xl border px-6 py-4 text-sm font-bold transition ${
             agreed
-              ? 'border-slate-700 bg-slate-900 text-white hover:border-slate-500 hover:bg-slate-800'
+              ? 'border-sky-400/50 bg-sky-500/15 text-white hover:bg-sky-500/25'
               : 'cursor-not-allowed border-slate-800 bg-slate-900/40 text-slate-500'
           }`}
         >
