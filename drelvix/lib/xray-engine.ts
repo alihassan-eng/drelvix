@@ -357,8 +357,6 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
           return Math.min(Math.max(getMaxH(), 900), 7500);
         });
 
-        await page.setViewportSize({ width: vp.width, height: trueHeight });
-        await page.waitForTimeout(250);
         const shot = await page.screenshot({
           type: 'jpeg',
           quality: 48,
@@ -367,7 +365,6 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
           timeout: 15000,
         });
         shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
-        await page.setViewportSize({ width: vp.width, height: vp.height });
       } catch (shotErr) {
         console.warn('⚠️ Full-height fallback triggered:', shotErr);
         try {
