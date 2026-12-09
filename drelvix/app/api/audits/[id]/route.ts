@@ -65,10 +65,16 @@ function buildDistinctHint(category: string, index: number, usedTitles: Set<stri
 
 function extractLoadTimeMs(audit: any): number | null {
   try {
-    if (!audit?.telemetryJson) return null;
-    const parsed = typeof audit.telemetryJson === "string" ? JSON.parse(audit.telemetryJson) : audit.telemetryJson;
-    const ms = parsed?.timing?.loadEventMs ?? parsed?.loadEventMs;
-    return typeof ms === "number" && ms > 0 ? ms : null;
+    if (audit?.multiPageMeta) {
+      const meta = typeof audit.multiPageMeta === "string" ? JSON.parse(audit.multiPageMeta) : audit.multiPageMeta;
+      if (typeof meta?.loadEventMs === "number" && meta.loadEventMs > 0) return meta.loadEventMs;
+    }
+    const issues = Array.isArray(audit?.issues) ? audit.issues : [];
+    for (const iss of issues) {
+      const m = String(iss?.title || "").match(/(\d+(?:\.\d+)?)s\s+across/i);
+      if (m) return Math.round(parseFloat(m[1]) * 1000);
+    }
+    return null;
   } catch {
     return null;
   }
