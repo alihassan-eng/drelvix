@@ -76,6 +76,9 @@ Rules:
         output: Output.object({ schema: AuditReportSchema }),
         prompt,
       });
+      if (Array.isArray(output.issues) && output.issues.length > 0) {
+        (output.issues[0] as any).loadTimeMs = telemetry.timing?.loadEventMs ?? null;
+      }
       return output;
     } catch (err) {
       console.error(`❌ ${modelId} failed:`, err);
