@@ -166,18 +166,38 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       } catch {}
     });
 
-    const mainResponse = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
+    // Apply Google Lighthouse / PageSpeed standard Mobile 4G throttling (1.6 Mbps down, 750 Kbps up, 150ms RTT) + 4x Mobile CPU slowdown
+  try {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 150,
+      downloadThroughput: (1.6 * 1024 * 1024) / 8,
+      uploadThroughput: (0.75 * 1024 * 1024) / 8,
+      connectionType: "cellular4g",
+    });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  } catch (e) {
+    console.warn("CDP 4G throttling skipped:", e);
+  }
+
+  const navStart = Date.now();
+  const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 25000 }).catch(() =>
+    page!.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 25000 })
+  );
+  const measuredMobileLoadMs = Math.max(0, Date.now() - navStart);
     await page.waitForTimeout(1200);
     const headers = mainResponse ? mainResponse.headers() : {};
 
     const timing = await page.evaluate(() => {
       const entries = performance.getEntriesByType('navigation');
       const nav = entries.length > 0 ? (entries[0] as PerformanceNavigationTiming) : undefined;
-      if (!nav) return { ttfbMs: 0, domContentLoadedMs: 0, loadEventMs: 0 };
+      if (!nav) return { ttfbMs: 0, domContentLoadedMs: 0, loadEventMs: measuredMobileLoadMs };
       return {
         ttfbMs: Math.max(0, Math.round(nav.responseStart - nav.requestStart)),
         domContentLoadedMs: Math.max(0, Math.round(nav.domContentLoadedEventEnd - nav.startTime)),
-        loadEventMs: Math.max(0, Math.round(nav.loadEventEnd - nav.startTime)),
+        loadEventMs: Math.max(measuredMobileLoadMs, Math.round(nav.loadEventEnd - nav.startTime)),
       };
     });
 
