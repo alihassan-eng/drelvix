@@ -25,6 +25,7 @@ export async function runAuditDirect(params: {
       performanceScore: report.performanceScore,
       securityScore: report.securityScore,
       seoScore: report.seoScore,
+      loadTimeMs: telemetry.timing?.loadEventMs ?? null,
       screenshotUrl: telemetry.screenshotBase64,
       issues: report.issues,
     });

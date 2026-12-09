@@ -97,7 +97,7 @@ export async function GET(
         issues: allIssues,
         hints: [],
         lockedIssuesCount: 0,
-        loadTimeMs: extractLoadTimeMs(audit),
+        loadTimeMs: audit.loadTimeMs ?? extractLoadTimeMs(audit),
         weeklyFreeUsed: false,
       });
     }
@@ -128,7 +128,7 @@ export async function GET(
       issues: visibleIssuesWithRedactedFix,
       hints: topTwoHints,
       lockedIssuesCount: allIssues.length,
-      loadTimeMs: extractLoadTimeMs(audit),
+      loadTimeMs: audit.loadTimeMs ?? extractLoadTimeMs(audit),
       weeklyFreeUsed: false,
     });
   } catch (err) {

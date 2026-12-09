@@ -91,6 +91,7 @@ export async function createAuditRecord(targetUrl: string) {
       performanceScore: null,
       securityScore: null,
       seoScore: null,
+      loadTimeMs: null,
       screenshotUrl: null,
       issues: null,
       isUnlocked: autoUnlocked,

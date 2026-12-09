@@ -18,6 +18,7 @@ async function executeAuditPipeline(auditId: string, targetUrl: string) {
       performanceScore: aiReport.performanceScore,
       securityScore: aiReport.securityScore,
       seoScore: aiReport.seoScore,
+      loadTimeMs: telemetry.timing?.loadEventMs ?? null,
       screenshotUrl: telemetry.screenshotBase64,
       issues: aiReport.issues,
     });

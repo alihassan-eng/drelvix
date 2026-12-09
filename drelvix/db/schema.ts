@@ -29,6 +29,7 @@ export const audits = pgTable('audits', {
   performanceScore: integer('performance_score'),
   securityScore: integer('security_score'),
   seoScore: integer('seo_score'),
+  loadTimeMs: integer('load_time_ms'),
 
   screenshotUrl: text('screenshot_url'),
   issues: jsonb('issues').$type<AuditIssue[]>(),
