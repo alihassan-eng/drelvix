@@ -159,24 +159,6 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
       technicalFix: `/* Audit & patch mobile layout/routing on ${firstBad.url} */`,
     });
   }
-
-  // 6. Missing Above-the-Fold Action / Purchase Button
-  const missingCtaVps = (t.viewports ?? []).filter((v) => !v.hasAboveFoldCta);
-  if (missingCtaVps.length > 0) {
-    const isDirect = missingCtaVps.at(0)?.ctaTypeChecked === 'DIRECT_PURCHASE';
-    issues.push({
-      id: 'ui-missing-cta',
-      category: 'UI_UX',
-      severity: 'CRITICAL',
-      title: isDirect
-        ? 'No Direct Purchase Button (Buy / Add to Cart) Above the Fold'
-        : 'No Primary Action Button (Get Started / Book / Shop) Above the Fold',
-      businessImpact: isDirect
-        ? 'Mobile visitors on your product/pricing screen do not see a Buy, Add to Cart, or Checkout button without scrolling.'
-        : 'Mobile visitors land on your homepage without seeing a clear primary action button on their initial screen.',
-      technicalFix: `<a href="#pricing" class="block w-full text-center py-3 font-semibold rounded-lg">${isDirect ? 'Buy Now / Checkout' : 'Get Started Now'}</a>`,
-    });
-  }
   // 7. Broken Internal Routes (404 / 500)
   if ((t.siteHealth?.brokenSampleLinks?.length ?? 0) > 0) {
     const bad = t.siteHealth.brokenSampleLinks.at(0)!;
