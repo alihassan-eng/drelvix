@@ -190,16 +190,21 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
     await page.waitForTimeout(1200);
     const headers = mainResponse ? mainResponse.headers() : {};
 
-    const timing = await page.evaluate(() => {
-      const entries = performance.getEntriesByType('navigation');
-      const nav = entries.length > 0 ? (entries[0] as PerformanceNavigationTiming) : undefined;
-      if (!nav) return { ttfbMs: 0, domContentLoadedMs: 0, loadEventMs: measuredMobileLoadMs };
-      return {
-        ttfbMs: Math.max(0, Math.round(nav.responseStart - nav.requestStart)),
-        domContentLoadedMs: Math.max(0, Math.round(nav.domContentLoadedEventEnd - nav.startTime)),
-        loadEventMs: Math.max(measuredMobileLoadMs, Math.round(nav.loadEventEnd - nav.startTime)),
-      };
-    });
+    const rawTiming = await page!.evaluate(() => {
+    const entries = performance.getEntriesByType("navigation");
+    const nav = entries.length > 0 ? (entries[0] as PerformanceNavigationTiming) : undefined;
+    if (!nav) return { ttfbMs: 0, domContentLoadedMs: 0, loadEventMs: 0 };
+    return {
+      ttfbMs: Math.max(0, Math.round(nav.responseStart - nav.requestStart)),
+      domContentLoadedMs: Math.max(0, Math.round(nav.domContentLoadedEventEnd - nav.startTime)),
+      loadEventMs: Math.max(0, Math.round(nav.loadEventEnd - nav.startTime)),
+    };
+  });
+  const timing = {
+    ttfbMs: rawTiming.ttfbMs,
+    domContentLoadedMs: rawTiming.domContentLoadedMs,
+    loadEventMs: Math.max(measuredMobileLoadMs, rawTiming.loadEventMs),
+  };
 
     const domData = await page.evaluate(() => {
       const html = document.documentElement.innerHTML;
