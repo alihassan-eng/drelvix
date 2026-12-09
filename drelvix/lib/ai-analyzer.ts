@@ -60,7 +60,7 @@ ${JSON.stringify(cleanTelemetry, null, 2)}
 Rules:
 1. Prioritize CRITICAL REVENUE, BACKEND API & CONVERSION KILLERS FIRST (exposed API secrets, HTTP 5xx backend failures, horizontal overflow across 360px/390px/430px, missing above-the-fold CTA, broken checkout/forms, inner page failures in pagesAudited, runtime JS crashes, slow mobile load > 2.5s) before security headers.
 2. Context-Aware CTA Rule: If ctaTypeChecked is "HOME_ACTION", check general action buttons (Shop Now, Order, Book, Sign Up, Get Started). If "DIRECT_PURCHASE", check Add to Cart, Buy, or Checkout buttons.
-3. If ANY visible UI breakage, backend API error, exposed secret, inner page error, broken checkout/form, JS error, slow mobile load > 2500ms, or missing security header exists, overallScore MUST be between 48 and 72.
+3. Calculate overallScore honestly as a weighted average of performanceScore (40%), securityScore (35%), and seoScore (25%) so it always aligns with the three category scores.
 4. Only report real issues found in the telemetry. Match "technicalFix" strictly to "detectedStack".`;
 
   for (const modelId of FALLBACK_MODELS) {
@@ -343,7 +343,7 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     100 - (t.domAndSeo.hasMetaDescription ? 0 : 8) - (t.domAndSeo.hasOgImage ? 0 : 8) - (overflowingViewports.length > 0 ? 15 : 0)
   );
   let overallScore = Math.round(securityScore * 0.35 + performanceScore * 0.4 + seoScore * 0.25);
-  if (issues.length > 0 && overallScore > 72) overallScore = Math.max(48, 72 - issues.length * 3);
+  if (issues.length > 0 && overallScore >= 100) overallScore = 96;
 
   return { overallScore, performanceScore, securityScore, seoScore, issues };
 }

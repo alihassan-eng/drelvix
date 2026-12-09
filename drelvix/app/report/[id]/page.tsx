@@ -126,7 +126,7 @@ export default function ReportPage() {
   }
 
   const overallScore = Math.min(99, data.overallScore ?? 0);
-  const totalIssuesCount = data.issues.length + data.lockedIssuesCount;
+  const totalIssuesCount = data.issues.length;
   const lockedCount = data.isUnlocked ? 0 : totalIssuesCount;
 
   const blurredCategories = [
@@ -406,12 +406,15 @@ export default function ReportPage() {
             </div>
           ) : (
             <div className="mt-5 space-y-4">
-              {data.issues.map((issue) => (
+              {data.issues.map((issue, issueIdx) => (
                 <div
                   key={issue.id}
                   className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6"
                 >
                   <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-sky-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-sky-300">
+                      ISSUE #{issueIdx + 1}
+                    </span>
                     <span
                       className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
                         issue.severity === "CRITICAL"
