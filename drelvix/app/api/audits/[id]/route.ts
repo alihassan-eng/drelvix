@@ -1,33 +1,65 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { getAuditRecord, db } from '@/db';
-import { audits } from '@/db/schema';
-import { eq, and, gt, ne } from 'drizzle-orm';
+import { getAuditRecord } from '@/db';
 
-function buildVagueHint(category: string, severity: string) {
-  if (category === 'UI_UX') {
-    return {
-      title: 'Mobile Layout & Conversion Friction Detected',
-      hintText: 'An element in your mobile viewport or primary call-to-action zone is causing layout shift or drop-off.',
-    };
-  }
-  if (category === 'PERFORMANCE') {
-    return {
-      title: 'Mobile Runtime & Asset Bottleneck Detected',
-      hintText: 'Heavy scripts or unoptimized network requests are delaying mobile interactivity.',
-    };
-  }
-  if (category === 'SECURITY') {
-    return {
-      title: 'Browser Security & Trust Policy Gap Detected',
-      hintText: 'A critical HTTP protection policy is missing from your server response headers.',
-    };
-  }
-  return {
-    title: 'Search Indexing & Metadata Gap Detected',
-    hintText: 'One or more search engine or social preview signals are incomplete.',
+function buildDistinctHint(category: string, index: number, usedTitles: Set<string>) {
+  const variants: Record<string, Array<{ title: string; hintText: string }>> = {
+    UI_UX: [
+      {
+        title: 'Mobile Viewport & Layout Friction Detected',
+        hintText: 'An element in your mobile viewport is causing layout shift or horizontal overflow.',
+      },
+      {
+        title: 'Mobile Conversion & Tap-Target Bottleneck',
+        hintText: 'Primary call-to-action spacing or mobile viewport framing is reducing user interaction.',
+      },
+    ],
+    PERFORMANCE: [
+      {
+        title: 'Mobile Script & Runtime Bottleneck Detected',
+        hintText: 'Render-blocking scripts or heavy execution tasks are delaying mobile interactivity.',
+      },
+      {
+        title: 'Unoptimized Asset & Network Payload Detected',
+        hintText: 'Heavy images or excessive network requests are slowing down initial mobile load speed.',
+      },
+    ],
+    SECURITY: [
+      {
+        title: 'Browser Protection Header Gap Detected',
+        hintText: 'A critical HTTP security policy header is missing from your server response.',
+      },
+      {
+        title: 'Transport & Frame-Guard Policy Gap Detected',
+        hintText: 'Clickjacking or transport hardening headers are not enforced on the live response.',
+      },
+    ],
+    SEO: [
+      {
+        title: 'Search Engine Indexing Signal Gap Detected',
+        hintText: 'Core on-page search metadata or heading hierarchy signals are incomplete.',
+      },
+      {
+        title: 'Social Share & Link Preview Metadata Gap',
+        hintText: 'Open Graph preview tags are missing or incomplete when shared on LinkedIn and X.',
+      },
+    ],
   };
+
+  const pool = variants[category] || variants.SEO;
+  for (let i = 0; i < pool.length; i++) {
+    const candidate = pool[(index + i) % pool.length];
+    if (!usedTitles.has(candidate.title)) {
+      usedTitles.add(candidate.title);
+      return candidate;
+    }
+  }
+
+  const fallback = {
+    title: `${pool[0].title} (#${index + 1})`,
+    hintText: pool[0].hintText,
+  };
+  usedTitles.add(fallback.title);
+  return fallback;
 }
 
 export async function GET(
@@ -43,76 +75,50 @@ export async function GET(
     }
 
     const allIssues = Array.isArray(audit.issues) ? audit.issues : [];
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const normalizeHost = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').toLowerCase();
-    const targetNorm = normalizeHost(audit.targetUrl);
-
-    let weeklyFreeUsed = false;
-    if (process.env.NODE_ENV === 'development') {
-      try {
-        const raw = await fs.readFile(path.join(process.cwd(), '.local-audits.json'), 'utf-8');
-        const localRows = JSON.parse(raw) as Array<{ id: string; targetUrl: string; createdAt: string }>;
-        weeklyFreeUsed = localRows.some(
-          (r) =>
-            r.id !== audit.id &&
-            normalizeHost(r.targetUrl) === targetNorm &&
-            new Date(r.createdAt) > sevenDaysAgo
-        );
-      } catch {
-        weeklyFreeUsed = false;
-      }
-    } else {
-      try {
-        const priorScans = await db
-          .select({ id: audits.id })
-          .from(audits)
-          .where(
-            and(
-              eq(audits.targetUrl, audit.targetUrl),
-              ne(audits.id, audit.id),
-              gt(audits.createdAt, sevenDaysAgo)
-            )
-          )
-          .limit(1);
-        weeklyFreeUsed = priorScans.length > 0;
-      } catch {
-        weeklyFreeUsed = false;
-      }
-    }
 
     if (audit.isUnlocked) {
       return NextResponse.json({
         ...audit,
         issues: allIssues,
+        hints: [],
         lockedIssuesCount: 0,
         weeklyFreeUsed: false,
       });
     }
 
-    const freeHintLimit = weeklyFreeUsed ? 0 : Math.min(2, allIssues.length);
-    const hintIssues = allIssues.slice(0, freeHintLimit).map((item) => {
-      const vague = buildVagueHint(item.category, item.severity);
+    const usedTitles = new Set<string>();
+    const topTwoHints = allIssues.slice(0, 2).map((item, idx) => {
+      const distinct = buildDistinctHint(item.category, idx, usedTitles);
       return {
-        id: item.id,
+        id: `hint-${item.id || idx}`,
         category: item.category,
         severity: item.severity,
-        title: vague.title,
-        businessImpact: vague.hintText,
-        technicalFix: null,
+        title: distinct.title,
+        businessImpact: distinct.hintText,
       };
     });
 
+    const visibleIssuesWithRedactedFix = allIssues.map((item) => ({
+      id: item.id,
+      category: item.category,
+      severity: item.severity,
+      title: item.title,
+      businessImpact: item.businessImpact,
+      technicalFix: null,
+    }));
+
     return NextResponse.json({
       ...audit,
-      performanceScore: null,
-      securityScore: null,
-      seoScore: null,
-      issues: hintIssues,
+      issues: visibleIssuesWithRedactedFix,
+      hints: topTwoHints,
       lockedIssuesCount: allIssues.length,
-      weeklyFreeUsed,
+      weeklyFreeUsed: false,
     });
   } catch (err) {
     console.error('GET /api/audits/[id] error:', err);
-    return NextResponse.json({ error: 'Failed to fetch audit' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to load audit report.' },
+      { status: 500 }
+    );
   }
 }

@@ -187,7 +187,7 @@ export default function ReportPage() {
                   key={s.label}
                   className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-center"
                 >
-                  {data.isUnlocked && typeof s.value === 'number' ? (
+                  {typeof s.value === 'number' ? (
                     <div
                       className={`text-3xl font-extrabold ${
                         s.value >= 80
@@ -251,9 +251,9 @@ export default function ReportPage() {
               {!data.isUnlocked && data.issues.length > 0 ? (
                 <div className="mt-3 space-y-2 border-t border-amber-500/20 pt-3">
                   <p className="font-mono text-[10px] font-semibold tracking-wider text-sky-300 uppercase">
-                    WEEKLY FREE PREVIEW · 2 ISSUE HINTS
+                    FREE PREVIEW · 2 DISTINCT ISSUE HINTS
                   </p>
-                  {data.issues.map((hint, idx) => (
+                  {((data as any).hints ?? data.issues.slice(0, 2)).map((hint: any, idx: number) => (
                     <div
                       key={hint.id}
                       className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5"
@@ -395,7 +395,7 @@ export default function ReportPage() {
             </h2>
             {!data.isUnlocked && totalIssuesCount > 0 && (
               <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
-                🔒 Issue Details &amp; Fixes Locked
+                🔒 Copy-Paste Code Patches Locked
               </span>
             )}
           </div>
@@ -404,7 +404,7 @@ export default function ReportPage() {
             <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-sm text-emerald-200">
               ✅ Zero critical mobile issues were found on this website.
             </div>
-          ) : data.isUnlocked ? (
+          ) : (
             <div className="mt-5 space-y-4">
               {data.issues.map((issue) => (
                 <div
@@ -414,9 +414,9 @@ export default function ReportPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
-                        issue.severity === 'CRITICAL'
-                          ? 'bg-rose-500/20 text-rose-300'
-                          : 'bg-amber-500/20 text-amber-300'
+                        issue.severity === "CRITICAL"
+                          ? "bg-rose-500/20 text-rose-300"
+                          : "bg-amber-500/20 text-amber-300"
                       }`}
                     >
                       {issue.severity}
@@ -430,77 +430,21 @@ export default function ReportPage() {
                   </div>
 
                   <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                    <strong className="text-slate-100">Business Impact:</strong>{' '}
+                    <strong className="text-slate-100">Business Impact:</strong>{" "}
                     {issue.businessImpact}
                   </p>
 
-                  {issue.technicalFix && (
+                  {data.isUnlocked && issue.technicalFix ? (
                     <pre className="mt-4 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-emerald-300">
                       <code>{issue.technicalFix}</code>
                     </pre>
-                  )}
+                  ) : !data.isUnlocked ? (
+                    <div className="mt-4 rounded-xl border border-amber-500/30 bg-slate-950/90 px-4 py-3 font-mono text-xs text-amber-300">
+                      🔒 Exact copy-paste code patch redacted — unlock full report below to copy &amp; deploy.
+                    </div>
+                  ) : null}
                 </div>
               ))}
-            </div>
-          ) : (
-            <div className="mt-5 space-y-4">
-              {data.issues.map((hint, hIdx) => (
-                <div
-                  key={hint.id}
-                  className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-5 sm:p-6"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-cyan-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-cyan-300">
-                      FREE HINT #{hIdx + 1}
-                    </span>
-                    <span className="rounded-md bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-                      {hint.category}
-                    </span>
-                    <h3 className="text-base font-bold text-white">
-                      {hint.title}
-                    </h3>
-                  </div>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-                    {hint.businessImpact}
-                  </p>
-                  <p className="mt-3 font-mono text-xs text-amber-300">
-                    🔒 Exact affected elements, file locations &amp; copy-paste
-                    patch redacted — unlock full report below.
-                  </p>
-                </div>
-              ))}
-
-              <div className="space-y-4 select-none" aria-hidden="true">
-                {Array.from({ length: lockedCount }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                        LOCKED ISSUE #{idx + 1}
-                      </span>
-                      <span className="text-xs font-medium text-slate-500">
-                        🔒 Hidden until unlocked
-                      </span>
-                    </div>
-
-                    <div className="mt-3 h-5 w-2/3 rounded bg-slate-800 blur-[6px]" />
-                    <div className="mt-3 space-y-2">
-                      <div className="h-3.5 w-full rounded bg-slate-800/80 blur-[6px]" />
-                      <div className="h-3.5 w-5/6 rounded bg-slate-800/80 blur-[6px]" />
-                    </div>
-                    <div className="mt-4 flex items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
-                      <span>
-                        🔒 Issue diagnosis &amp; exact fix code redacted
-                      </span>
-                      <span className="font-semibold text-amber-400">
-                        Unlock below
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
         </div>
