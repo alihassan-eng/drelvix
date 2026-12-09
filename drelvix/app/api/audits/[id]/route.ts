@@ -62,6 +62,18 @@ function buildDistinctHint(category: string, index: number, usedTitles: Set<stri
   return fallback;
 }
 
+
+function extractLoadTimeMs(audit: any): number | null {
+  try {
+    if (!audit?.telemetryJson) return null;
+    const parsed = typeof audit.telemetryJson === "string" ? JSON.parse(audit.telemetryJson) : audit.telemetryJson;
+    const ms = parsed?.timing?.loadEventMs ?? parsed?.loadEventMs;
+    return typeof ms === "number" && ms > 0 ? ms : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> }
@@ -82,6 +94,7 @@ export async function GET(
         issues: allIssues,
         hints: [],
         lockedIssuesCount: 0,
+        loadTimeMs: extractLoadTimeMs(audit),
         weeklyFreeUsed: false,
       });
     }
@@ -112,6 +125,7 @@ export async function GET(
       issues: visibleIssuesWithRedactedFix,
       hints: topTwoHints,
       lockedIssuesCount: allIssues.length,
+      loadTimeMs: extractLoadTimeMs(audit),
       weeklyFreeUsed: false,
     });
   } catch (err) {

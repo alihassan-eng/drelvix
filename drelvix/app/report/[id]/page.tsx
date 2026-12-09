@@ -36,6 +36,7 @@ interface ReportResponse {
   performanceScore?: number | null;
   securityScore?: number | null;
   seoScore?: number | null;
+  loadTimeMs?: number | null;
   screenshotUrl?: string | null;
   isUnlocked: boolean;
   issues: Issue[];
@@ -162,7 +163,7 @@ export default function ReportPage() {
               {data.targetUrl}
             </h1>
 
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-4 sm:gap-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-5 sm:gap-3">
               {/* Overall Score — Always Visible */}
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-center">
                 <div
@@ -215,6 +216,29 @@ export default function ReportPage() {
                   </div>
                 </div>
               ))}
+            
+              {/* Load Time Box */}
+              <div className="col-span-2 rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-center sm:col-span-1">
+                <div
+                  className={`text-3xl font-extrabold ${
+                    typeof data.loadTimeMs === "number"
+                      ? data.loadTimeMs <= 2000
+                        ? "text-emerald-400"
+                        : data.loadTimeMs <= 3500
+                        ? "text-amber-400"
+                        : "text-rose-400"
+                      : "text-slate-300"
+                  }`}
+                >
+                  {typeof data.loadTimeMs === "number"
+                    ? `${(data.loadTimeMs / 1000).toFixed(1)}s`
+                    : "—"}
+                </div>
+                <div className="mt-1 text-xs font-medium text-slate-400">
+                  Load Time
+                </div>
+              </div>
+
             </div>
             <p
               style={{ marginTop: '14px' }}

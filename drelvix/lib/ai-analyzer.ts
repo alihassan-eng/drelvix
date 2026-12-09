@@ -60,7 +60,11 @@ ${JSON.stringify(cleanTelemetry, null, 2)}
 Rules:
 1. Prioritize CRITICAL REVENUE, BACKEND API & CONVERSION KILLERS FIRST (exposed API secrets, HTTP 5xx backend failures, horizontal overflow across 360px/390px/430px, missing above-the-fold CTA, broken checkout/forms, inner page failures in pagesAudited, runtime JS crashes, slow mobile load > 2.5s) before security headers.
 2. Context-Aware CTA Rule: If ctaTypeChecked is "HOME_ACTION", check general action buttons (Shop Now, Order, Book, Sign Up, Get Started). If "DIRECT_PURCHASE", check Add to Cart, Buy, or Checkout buttons.
-3. Calculate overallScore honestly as a weighted average of performanceScore (40%), securityScore (35%), and seoScore (25%) so it always aligns with the three category scores.
+3. Deduct real points from each category based on EVERY issue found in that category:
+   - Each CRITICAL issue deducts 20-26 points from its category (PERFORMANCE -> performanceScore, SECURITY -> securityScore, SEO or UI_UX -> seoScore).
+   - Each WARNING issue deducts 9-14 points from its category.
+   - Never leave a category at 98-99 if it has CRITICAL or multiple WARNING issues!
+   - Calculate overallScore strictly as Math.round(performanceScore * 0.4 + securityScore * 0.35 + seoScore * 0.25).
 4. Only report real issues found in the telemetry. Match "technicalFix" strictly to "detectedStack".`;
 
   for (const modelId of FALLBACK_MODELS) {
@@ -328,22 +332,28 @@ function buildFallbackReport(t: XrayTelemetry): AiAuditReport {
     });
   }
 
-  const securityScore = t.finalUrl.startsWith('https://')
-    ? Math.max(40, 100 - (missingCsp ? 16 : 0) - (missingXFrame ? 14 : 0) - (t.securityHeaders.strictTransportSecurity ? 0 : 10))
-    : 35;
+  let perfPenalty = 0;
+  let secPenalty = 0;
+  let seoPenalty = 0;
+  for (const iss of issues) {
+    const pts = iss.severity === "CRITICAL" ? 22 : 11;
+    if (iss.category === "PERFORMANCE") perfPenalty += pts;
+    else if (iss.category === "SECURITY") secPenalty += pts;
+    else seoPenalty += pts;
+  }
+
+  const securityScore = t.finalUrl.startsWith("https://")
+    ? Math.max(35, Math.min(100, 100 - secPenalty))
+    : 30;
   const performanceScore = Math.max(
-    42,
-    Math.min(
-      100,
-      100 - (t.timing.loadEventMs > 2500 ? 22 : Math.round(t.timing.loadEventMs / 250)) - (t.timing.totalRequests > 65 ? 10 : 0)
-    )
+    35,
+    Math.min(100, 100 - perfPenalty - (t.timing.loadEventMs > 2500 ? 8 : Math.round(t.timing.loadEventMs / 400)))
   );
   const seoScore = Math.max(
-    48,
-    100 - (t.domAndSeo.hasMetaDescription ? 0 : 8) - (t.domAndSeo.hasOgImage ? 0 : 8) - (overflowingViewports.length > 0 ? 15 : 0)
+    40,
+    Math.min(100, 100 - seoPenalty)
   );
-  let overallScore = Math.round(securityScore * 0.35 + performanceScore * 0.4 + seoScore * 0.25);
-  if (issues.length > 0 && overallScore >= 100) overallScore = 96;
+  const overallScore = Math.round(securityScore * 0.35 + performanceScore * 0.4 + seoScore * 0.25);
 
   return { overallScore, performanceScore, securityScore, seoScore, issues };
 }
