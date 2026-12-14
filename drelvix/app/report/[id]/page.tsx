@@ -95,7 +95,9 @@ export default function ReportPage() {
 
   const multiPageMeta = parseMultiPageMeta(data?.screenshotUrl);
 
-  if (!data || data.status === 'PENDING' || data.status === 'SCANNING') {
+  if (!data) { return (<main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300"><div className="flex items-center gap-3 font-mono text-sm"><span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />Loading Diagnostic Report...</div></main>); }
+
+  if (data.status === 'PENDING' || data.status === 'SCANNING') {
     return (
       <DiagnosticRigPanel
         targetUrl={data?.targetUrl}
