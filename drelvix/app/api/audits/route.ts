@@ -10,7 +10,7 @@ async function executeAuditPipeline(auditId: string, targetUrl: string, baseOrig
   try {
     await updateAuditRecord(auditId, { status: 'SCANNING' });
     const telemetry = await Promise.race([
-      runXrayScan(targetUrl, 'SINGLE', true),
+      runXrayScan(targetUrl, 'SINGLE', false),
       new Promise<Awaited<ReturnType<typeof runXrayScan>>>((resolve) =>
         setTimeout(() => resolve({
           scanMode: 'SINGLE',
@@ -114,7 +114,7 @@ async function executeAuditPipeline(auditId: string, targetUrl: string, baseOrig
       screenshotUrl: telemetry.screenshotBase64,
       issues: aiReport.issues,
     });
-    fetch(`${baseOrigin}/api/audits/${auditId}/enrich`, { method: 'POST' }).catch(() => {});
+    // Single-unit architecture: all viewports captured in primary session
   } catch (err) {
     console.error('Audit pipeline error:', err);
     await updateAuditRecord(auditId, {

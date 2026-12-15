@@ -203,8 +203,8 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
       if (type === "media" || type === "websocket") return route.abort();
       return route.continue();
     });
-    const navLoadTimeout = fastPreviewOnly ? 6500 : 14000;
-    const navCommitTimeout = fastPreviewOnly ? 2500 : 8000;
+    const navLoadTimeout = 8500;
+    const navCommitTimeout = 3500;
     const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: navLoadTimeout }).catch(async () => {
       const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: navCommitTimeout }).catch(() => null);
       await page!.waitForLoadState("domcontentloaded", { timeout: 4500 }).catch(() => {});

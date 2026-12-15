@@ -88,10 +88,7 @@ export default function ReportPage() {
         } catch {}
         if (json.status === 'PENDING' || json.status === 'SCANNING') {
           setTimeout(poll, 2200);
-        } else if (json.status === 'COMPLETED' && !isEnriched) {
-          fetch(`/api/audits/${params.id}/enrich`, { method: 'POST' }).catch(() => {});
-          setTimeout(poll, 3500);
-        }
+        } 
       } catch {
         if (active) setTimeout(poll, 3000);
       }
