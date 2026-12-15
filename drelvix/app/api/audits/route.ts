@@ -11,8 +11,69 @@ async function executeAuditPipeline(auditId: string, targetUrl: string, baseOrig
     await updateAuditRecord(auditId, { status: 'SCANNING' });
     const telemetry = await Promise.race([
       runXrayScan(targetUrl, 'SINGLE', true),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Site took too long to respond (48s deep-scan limit)")), 48000))
+      new Promise<Awaited<ReturnType<typeof runXrayScan>>>((resolve) =>
+        setTimeout(() => resolve({
+          scanMode: 'SINGLE',
+          targetUrl,
+          finalUrl: targetUrl,
+          httpStatus: 408,
+          detectedStack: ['Bot-Protected / Heavy Edge'],
+          timing: { ttfbMs: 36000, domContentLoadedMs: 36000, loadEventMs: 36000, totalRequests: 0 },
+          securityHeaders: {
+            strictTransportSecurity: false,
+            contentSecurityPolicy: false,
+            metaContentSecurityPolicy: false,
+            xFrameOptions: false,
+            xContentTypeOptions: false,
+            permissionsPolicy: false,
+            wildcardCors: false,
+            weakCspDirectives: [],
+          },
+          siteHealth: {
+            hasRobotsTxt: false,
+            hasSitemapXml: false,
+            exposedSecretsCount: 0,
+            exposedSecretHints: [],
+            brokenSampleLinks: [],
+            brokenFormsCount: 0,
+            checkoutFlowIssue: 'Site blocked or delayed automated browser response past 36s.',
+            missingSriScriptsCount: 0,
+            formsWithoutCsrfCount: 0,
+            bareSocialLinks: [],
+            hasPersonalSupportEmail: false,
+          },
+          runtimeErrors: {
+            pageErrors: [],
+            consoleErrors: ['Navigation exceeded 36s deep-scan ceiling (possible bot protection or heavy blocking script).'],
+            failedNetworkRequests: [],
+          },
+          domAndSeo: {
+            title: targetUrl,
+            hasMetaDescription: false,
+            metaDescriptionLength: 0,
+            h1Count: 0,
+            hasOgImage: false,
+            hasFavicon: false,
+            totalImages: 0,
+            brokenImagesCount: 0,
+            imagesMissingAlt: 0,
+            missingAltImageUrls: [],
+            largeImages: [],
+            hasHorizontalOverflow: false,
+            scrollWidth: 430,
+            viewportWidth: 430,
+          },
+          viewports: [
+            { label: 'iPhone Pro Max (430×932)', width: 430, height: 932, hasHorizontalOverflow: false, scrollWidth: 430, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
+            { label: 'iPhone 14 / 15 (390×844)', width: 390, height: 844, hasHorizontalOverflow: false, scrollWidth: 390, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
+            { label: 'Compact Android (360×800)', width: 360, height: 800, hasHorizontalOverflow: false, scrollWidth: 360, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
+          ],
+          pagesAudited: [],
+          screenshotBase64: JSON.stringify({ primary: '', viewports: [], scanMode: 'SINGLE', pagesAudited: [], enriched: false }),
+        }), 36000)
+      )
     ]);
+
     const aiReport = await Promise.race([
       analyzeTelemetryWithAI(telemetry),
       new Promise<Awaited<ReturnType<typeof analyzeTelemetryWithAI>>>((resolve) =>
