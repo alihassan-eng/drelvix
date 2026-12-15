@@ -97,7 +97,7 @@ function rankBusinessPages(urls: string[], originUrl: string): string[] {
     return bScore - aScore;
   });
 }
-export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Promise<XrayTelemetry> {
+export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fastPreviewOnly = false): Promise<XrayTelemetry> {
   const scanStartTime = Date.now();
   const targetUrl = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
   const parsedUrl = new URL(targetUrl);
@@ -189,9 +189,11 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       if (type === "media" || type === "websocket") return route.abort();
       return route.continue();
     });
-    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 10000 }).catch(async () => {
-      const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: 5000 }).catch(() => null);
-      await page!.waitForTimeout(1000);
+    const navLoadTimeout = fastPreviewOnly ? 6500 : 14000;
+    const navCommitTimeout = fastPreviewOnly ? 2500 : 8000;
+    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: navLoadTimeout }).catch(async () => {
+      const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: navCommitTimeout }).catch(() => null);
+      await page!.waitForTimeout(fastPreviewOnly ? 500 : 1200);
       return res;
     });
     
@@ -431,15 +433,19 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
           return Math.min(Math.max(getMaxH(), 900), 7500);
         });
 
-        const useFullPage = Date.now() - scanStartTime < 19000;
-        const shot = await page.screenshot({
-          type: 'jpeg',
-          quality: 52,
-          fullPage: useFullPage,
-          animations: 'disabled',
-          timeout: useFullPage ? 3200 : 2000,
-        });
-        shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
+        const useFullPage = !fastPreviewOnly;
+        if (fastPreviewOnly && viewports.length > 0) {
+          shotBase64 = "";
+        } else {
+          const shot = await page.screenshot({
+            type: 'jpeg',
+            quality: useFullPage ? 50 : 58,
+            fullPage: useFullPage,
+            animations: 'disabled',
+            timeout: useFullPage ? 9000 : 2500,
+          });
+          shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
+        }
       } catch (shotErr) {
         console.warn('⚠️ Full-height fallback triggered:', shotErr);
         try {
@@ -602,7 +608,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       },
       viewports,
       pagesAudited,
-      screenshotBase64: JSON.stringify({ primary: primaryVp.screenshotBase64, viewports, scanMode: mode, pagesAudited }),
+      screenshotBase64: JSON.stringify({ primary: viewports[0]?.screenshotBase64 || primaryVp.screenshotBase64, viewports, scanMode: mode, pagesAudited, enriched: !fastPreviewOnly }),
     };
   } finally {
     if (page) {

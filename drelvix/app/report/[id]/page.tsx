@@ -79,8 +79,18 @@ export default function ReportPage() {
         if (!active) return;
         setData(json);
 
+        let isEnriched = true;
+        try {
+          if (json.screenshotUrl) {
+            const parsedMeta = JSON.parse(json.screenshotUrl);
+            if (parsedMeta && parsedMeta.enriched === false) isEnriched = false;
+          }
+        } catch {}
         if (json.status === 'PENDING' || json.status === 'SCANNING') {
-          setTimeout(poll, 2500);
+          setTimeout(poll, 2200);
+        } else if (json.status === 'COMPLETED' && !isEnriched) {
+          fetch(`/api/audits/${params.id}/enrich`, { method: 'POST' }).catch(() => {});
+          setTimeout(poll, 3500);
         }
       } catch {
         if (active) setTimeout(poll, 3000);
