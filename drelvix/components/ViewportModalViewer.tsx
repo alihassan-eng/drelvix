@@ -78,7 +78,15 @@ export function ViewportModalViewer({
             <span className="text-sky-400">SCROLL ↓</span>
           </div>
           <div style={{ height: '380px', overflowY: 'scroll' }} className="w-full bg-slate-950">
-            <img src={current.screenshotBase64} alt={`${targetUrl} on ${current.label}`} className="block w-full h-auto" />
+            {current.screenshotBase64 ? (
+              <img src={current.screenshotBase64} alt={`${targetUrl} on ${current.label}`} className="block w-full h-auto" />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                <div className="h-7 w-7 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
+                <p className="font-mono text-xs font-semibold text-sky-300">Rendering {current.label}...</p>
+                <p className="text-[11px] text-slate-400">Capturing full-height mobile layout in background. Will appear automatically.</p>
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -160,11 +168,19 @@ export function ViewportModalViewer({
                   }}
                   className="w-full bg-slate-950"
                 >
+                  {current.screenshotBase64 ? (
                   <img
                     src={current.screenshotBase64}
                     alt={current.label}
                     style={{ width: '100%', height: 'auto', display: 'block' }}
                   />
+                ) : (
+                  <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-3 p-8 text-center">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
+                    <p className="font-mono text-xs font-semibold text-sky-300">Capturing {current.label} Full Page...</p>
+                    <p className="text-xs text-slate-400">Loading all lazy-loaded images & footer sections automatically.</p>
+                  </div>
+                )}
                 </div>
               </div>
 
