@@ -41,7 +41,14 @@ export function ViewportModalViewer({
   const [isOpen, setIsOpen] = useState(false);
 
   if (parsedSlides.length === 0) return null;
-  const current = parsedSlides[activeIndex] ?? parsedSlides.at(0)!;
+  const firstReadyIdx = parsedSlides.findIndex((s) => Boolean(s.screenshotBase64));
+  const resolvedIndex =
+    parsedSlides[activeIndex]?.screenshotBase64
+      ? activeIndex
+      : firstReadyIdx !== -1
+        ? firstReadyIdx
+        : activeIndex;
+  const current = parsedSlides[resolvedIndex] ?? parsedSlides.at(0)!;
   const prevSlide = () => setActiveIndex((prev) => (prev === 0 ? parsedSlides.length - 1 : prev - 1));
   const nextSlide = () => setActiveIndex((prev) => (prev === parsedSlides.length - 1 ? 0 : prev + 1));
 
@@ -62,7 +69,7 @@ export function ViewportModalViewer({
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 className={`cursor-pointer rounded-md border px-2.5 py-1 text-[11px] font-mono transition ${
-                  idx === activeIndex
+                  idx === resolvedIndex
                     ? 'border-sky-400 bg-sky-500/20 text-sky-200 font-bold'
                     : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200'
                 }`}
@@ -121,7 +128,7 @@ export function ViewportModalViewer({
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div>
                 <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-400">
-                  VIEWPORT {activeIndex + 1} OF {parsedSlides.length} · {current.label}
+                  VIEWPORT {resolvedIndex + 1} OF {parsedSlides.length} · {current.label}
                 </p>
                 <p className="text-xs text-slate-400">Use side scrollbar or ◀ ▶ buttons to inspect full page</p>
               </div>
@@ -133,7 +140,7 @@ export function ViewportModalViewer({
                     type="button"
                     onClick={() => setActiveIndex(idx)}
                     style={
-                      idx === activeIndex
+                      idx === resolvedIndex
                         ? { backgroundColor: '#38BDF8', color: '#020617' }
                         : { backgroundColor: '#0F172A', color: '#94A3B8' }
                     }
