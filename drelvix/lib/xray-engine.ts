@@ -415,7 +415,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
       if (fastPreviewOnly) {
         if (viewports.length === 0) {
           try {
-            await page.waitForTimeout(1600);
+            if (Date.now() - scanStartTime < 10000) await page.waitForTimeout(1400);
             const shot = await page.screenshot({
               type: 'jpeg',
               quality: 60,

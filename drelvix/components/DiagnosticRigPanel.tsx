@@ -25,7 +25,7 @@ export function DiagnosticRigPanel({
       setStep((prev) => (prev < SCAN_STEPS.length - 1 ? prev + 1 : prev));
     }, 3600);
     const t2 = setInterval(() => {
-      setSeconds((prev) => (prev < 29 ? prev + 1 : 29));
+      setSeconds((prev) => (prev < 56 ? prev + 1 : 56));
     }, 1000);
     return () => {
       clearInterval(t1);
@@ -33,7 +33,10 @@ export function DiagnosticRigPanel({
     };
   }, []);
 
-  const progressPct = Math.min(96, Math.round((seconds / 30) * 100));
+  const isHeavySite = seconds > 28;
+  const progressPct = isHeavySite
+    ? Math.min(98, 92 + Math.round(((seconds - 28) / 28) * 6))
+    : Math.min(92, Math.round((seconds / 28) * 92));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -61,6 +64,11 @@ export function DiagnosticRigPanel({
             <h2 className="mt-2.5 truncate text-xl font-extrabold text-white sm:text-2xl">
               Inspecting {targetUrl || 'Target Website'}...
             </h2>
+            {isHeavySite && (
+              <div className="mt-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300">
+                Heavy website detected — running extended deep diagnostics (may take 45–55s). Please wait...
+              </div>
+            )}
 
             <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-900">
               <div
