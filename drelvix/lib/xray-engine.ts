@@ -353,9 +353,9 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
       .map((href, i) => ({ href, status: linkStatuses[i] ?? 200 }))
       .filter((item) => item.status === 404 || item.status >= 500);
     const viewportConfigs = [
-      { label: 'Compact Android (360×800)', width: 360, height: 800 },
-      { label: 'iPhone 14 / 15 (390×844)', width: 390, height: 844 },
       { label: 'iPhone Pro Max (430×932)', width: 430, height: 932 },
+      { label: 'iPhone 14 / 15 (390×844)', width: 390, height: 844 },
+      { label: 'Compact Android (360×800)', width: 360, height: 800 },
     ];
 
     const viewports: ViewportAuditResult[] = [];

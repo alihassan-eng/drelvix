@@ -13,10 +13,12 @@ export function ViewportModalViewer({
   primaryScreenshot,
   viewports,
   targetUrl,
+  isEnriching = false,
 }: {
   primaryScreenshot: string | null;
   viewports?: MobileViewportShot[];
   targetUrl: string;
+  isEnriching?: boolean;
 }) {
   let parsedSlides: MobileViewportShot[] = viewports ?? [];
   if (parsedSlides.length === 0 && primaryScreenshot) {
@@ -46,6 +48,12 @@ export function ViewportModalViewer({
   return (
     <>
       <div className="space-y-3">
+      {isEnriching && (
+        <div className="flex items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-[11px] font-mono text-sky-300">
+          <span className="h-2 w-2 animate-ping rounded-full bg-sky-400" />
+          <span>Syncing full-height mobile viewports in background...</span>
+        </div>
+      )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {parsedSlides.map((s, idx) => (
