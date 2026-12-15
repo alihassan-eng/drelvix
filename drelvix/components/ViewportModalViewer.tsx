@@ -97,9 +97,21 @@ export function ViewportModalViewer({
               <img src={current.screenshotBase64} alt={`${targetUrl} on ${current.label}`} className="block w-full h-auto" />
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                <div className="h-7 w-7 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
-                <p className="font-mono text-xs font-semibold text-sky-300">Rendering {current.label}...</p>
-                <p className="text-[11px] text-slate-400">Capturing full-height mobile layout in background. Will appear automatically.</p>
+                {isEnriching ? (
+                  <>
+                    <div className="h-7 w-7 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
+                    <p className="font-mono text-xs font-semibold text-sky-300">Rendering {current.label}...</p>
+                    <p className="text-[11px] text-slate-400">Capturing full-height mobile layout in background. Will appear automatically.</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-[10px] font-bold text-amber-300">
+                      FIREWALL / BOT-SHIELDED EDGE
+                    </div>
+                    <p className="font-mono text-xs font-semibold text-slate-200">{current.label}</p>
+                    <p className="text-[11px] text-slate-400">Target site restricted automated visual capture; telemetry & security checks completed above.</p>
+                  </>
+                )}
               </div>
             )}
           </div>

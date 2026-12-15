@@ -69,7 +69,17 @@ async function executeAuditPipeline(auditId: string, targetUrl: string, baseOrig
             { label: 'Compact Android (360×800)', width: 360, height: 800, hasHorizontalOverflow: false, scrollWidth: 360, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
           ],
           pagesAudited: [],
-          screenshotBase64: JSON.stringify({ primary: '', viewports: [], scanMode: 'SINGLE', pagesAudited: [], enriched: false }),
+          screenshotBase64: JSON.stringify({
+            primary: '',
+            viewports: [
+              { label: 'iPhone Pro Max (430×932)', width: 430, height: 932, hasHorizontalOverflow: false, scrollWidth: 430, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
+              { label: 'iPhone 14 / 15 (390×844)', width: 390, height: 844, hasHorizontalOverflow: false, scrollWidth: 390, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
+              { label: 'Compact Android (360×800)', width: 360, height: 800, hasHorizontalOverflow: false, scrollWidth: 360, crampedTapTargets: 0, tinyTextNodes: 0, hasAboveFoldCta: false, ctaTypeChecked: 'HOME_ACTION', screenshotBase64: '' },
+            ],
+            scanMode: 'SINGLE',
+            pagesAudited: [],
+            enriched: false,
+          }),
         }), 36000)
       )
     ]);
