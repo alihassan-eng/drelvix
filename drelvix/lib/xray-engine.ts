@@ -189,9 +189,9 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       if (type === "media" || type === "websocket") return route.abort();
       return route.continue();
     });
-    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 14000 }).catch(async () => {
-      const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: 12000 }).catch(() => null);
-      await page!.waitForTimeout(1500);
+    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 10000 }).catch(async () => {
+      const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: 5000 }).catch(() => null);
+      await page!.waitForTimeout(1000);
       return res;
     });
     
@@ -359,7 +359,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
     const viewports: ViewportAuditResult[] = [];
     for (const vp of viewportConfigs) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(80);
       const vpMetrics = await page.evaluate(() => {
         const scrollWidth = document.documentElement.scrollWidth;
         const viewportWidth = window.innerWidth;
@@ -431,19 +431,20 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
           return Math.min(Math.max(getMaxH(), 900), 7500);
         });
 
+        const useFullPage = Date.now() - scanStartTime < 19000;
         const shot = await page.screenshot({
           type: 'jpeg',
-          quality: 48,
-          fullPage: true,
+          quality: 52,
+          fullPage: useFullPage,
           animations: 'disabled',
-          timeout: 6000,
+          timeout: useFullPage ? 3200 : 2000,
         });
         shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
       } catch (shotErr) {
         console.warn('⚠️ Full-height fallback triggered:', shotErr);
         try {
           await page.setViewportSize({ width: vp.width, height: vp.height });
-          const fallbackShot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, timeout: 4000 });
+          const fallbackShot = await page.screenshot({ type: 'jpeg', quality: 58, fullPage: false, animations: 'disabled', timeout: 2000 });
           shotBase64 = `data:image/jpeg;base64,${fallbackShot.toString('base64')}`;
         } catch {
           shotBase64 = '';
@@ -482,7 +483,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       await page.setViewportSize({ width: 390, height: 844 });
 
       for (const subUrl of targetSubPages) {
-        if (Date.now() - scanStartTime > 24000) break;
+        if (Date.now() - scanStartTime > 22000) break;
         let subConsoleErrors = 0;
         const onSubErr = () => {
           subConsoleErrors++;
