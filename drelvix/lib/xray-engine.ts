@@ -414,7 +414,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
       let shotBase64 = '';
       try {
         // Measure the true maximum height across html, body, and main elements
-        const trueHeight = await page.evaluate(async () => {
+        const trueHeight = await page.evaluate(async (isFast) => {
           document.querySelectorAll('svg').forEach((svg) => {
             try { (svg as SVGSVGElement).pauseAnimations?.(); } catch {}
           });
@@ -431,7 +431,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
           window.scrollTo(0, 0);
           await new Promise((r) => setTimeout(r, 150));
           return Math.min(Math.max(getMaxH(), 900), 7500);
-        });
+        }, fastPreviewOnly);
 
         const useFullPage = !fastPreviewOnly;
         if (fastPreviewOnly && viewports.length > 0) {

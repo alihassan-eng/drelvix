@@ -11,7 +11,7 @@ async function executeAuditPipeline(auditId: string, targetUrl: string, baseOrig
     await updateAuditRecord(auditId, { status: 'SCANNING' });
     const telemetry = await Promise.race([
       runXrayScan(targetUrl, 'SINGLE', true),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Site took too long to respond (18s Phase-1 limit)")), 18000))
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Site took too long to respond (22s Phase-1 limit)")), 22000))
     ]);
     const aiReport = await Promise.race([
       analyzeTelemetryWithAI(telemetry),
