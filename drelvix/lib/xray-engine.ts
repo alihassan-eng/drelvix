@@ -183,11 +183,16 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
   }
 
   const navStart = Date.now();
-  const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 25000 }).catch(() =>
-    page!.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 25000 })
-  );
+  await page!.route("**/*", (route) => {
+      const type = route.request().resourceType();
+      if (type === "media" || type === "websocket") return route.abort();
+      return route.continue();
+    });
+    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 12000 }).catch(() =>
+      page!.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 8000 })
+    );
   const measuredMobileLoadMs = Math.max(0, Date.now() - navStart);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(600);
     const headers = mainResponse ? mainResponse.headers() : {};
 
     const rawTiming = await page!.evaluate(() => {
@@ -390,7 +395,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
         };
       });
 
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(200);
       await page.evaluate((h) => {
         document.querySelectorAll('*').forEach((el) => {
           const st = window.getComputedStyle(el);
@@ -427,14 +432,14 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
           quality: 48,
           fullPage: true,
           animations: 'disabled',
-          timeout: 15000,
+          timeout: 6000,
         });
         shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
       } catch (shotErr) {
         console.warn('⚠️ Full-height fallback triggered:', shotErr);
         try {
           await page.setViewportSize({ width: vp.width, height: vp.height });
-          const fallbackShot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, timeout: 8000 });
+          const fallbackShot = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, timeout: 4000 });
           shotBase64 = `data:image/jpeg;base64,${fallbackShot.toString('base64')}`;
         } catch {
           shotBase64 = '';
@@ -481,7 +486,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
 
         try {
           const subRes = await page.goto(subUrl, { waitUntil: 'domcontentloaded', timeout: 12000 });
-          await page.waitForTimeout(500);
+          await page.waitForTimeout(200);
 
           const subAudit = await page.evaluate(() => {
             const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
