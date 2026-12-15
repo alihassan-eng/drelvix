@@ -188,9 +188,12 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       if (type === "media" || type === "websocket") return route.abort();
       return route.continue();
     });
-    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 12000 }).catch(() =>
-      page!.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 8000 })
-    );
+    const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: 14000 }).catch(async () => {
+      const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: 12000 }).catch(() => null);
+      await page!.waitForTimeout(1500);
+      return res;
+    });
+    
   const measuredMobileLoadMs = Math.max(0, Date.now() - navStart);
     await page.waitForTimeout(600);
     const headers = mainResponse ? mainResponse.headers() : {};
