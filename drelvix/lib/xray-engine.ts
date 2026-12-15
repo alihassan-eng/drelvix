@@ -134,6 +134,20 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
     });
 
     page = await context.newPage();
+    const rawEvaluate = page.evaluate.bind(page);
+    (page as unknown as { evaluate: typeof rawEvaluate }).evaluate = (async (...args: Parameters<typeof rawEvaluate>) => {
+      try {
+        return await rawEvaluate(...args);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes("Execution context was destroyed") || msg.includes("navigation")) {
+          await page!.waitForLoadState("domcontentloaded", { timeout: 4500 }).catch(() => {});
+          await page!.waitForTimeout(700);
+          return await rawEvaluate(...args);
+        }
+        throw err;
+      }
+    }) as typeof rawEvaluate;
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
     const failedNetworkRequests: Array<{ url: string; status: number; isFirstParty: boolean }> = [];
@@ -193,6 +207,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
     const navCommitTimeout = fastPreviewOnly ? 2500 : 8000;
     const mainResponse = await page!.goto(targetUrl, { waitUntil: "load", timeout: navLoadTimeout }).catch(async () => {
       const res = await page!.goto(targetUrl, { waitUntil: "commit", timeout: navCommitTimeout }).catch(() => null);
+      await page!.waitForLoadState("domcontentloaded", { timeout: 4500 }).catch(() => {});
       await page!.waitForTimeout(fastPreviewOnly ? 500 : 1200);
       return res;
     });
