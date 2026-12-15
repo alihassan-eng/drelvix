@@ -412,48 +412,82 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
       }, vp.height);
 
       let shotBase64 = '';
-      try {
-        // Measure the true maximum height across html, body, and main elements
-        const trueHeight = await page.evaluate(async (isFast) => {
-          document.querySelectorAll('svg').forEach((svg) => {
-            try { (svg as SVGSVGElement).pauseAnimations?.(); } catch {}
-          });
-          const getMaxH = () => Math.max(
-            document.documentElement.scrollHeight,
-            document.body?.scrollHeight || 0,
-            document.querySelector('main')?.scrollHeight || 0
-          );
-          const h1 = Math.min(getMaxH(), 7500);
-          for (let y = 0; y <= h1; y += 700) {
-            window.scrollTo(0, y);
-            await new Promise((r) => setTimeout(r, 80));
+      if (fastPreviewOnly) {
+        if (viewports.length === 0) {
+          try {
+            const shot = await page.screenshot({
+              type: 'jpeg',
+              quality: 60,
+              fullPage: false,
+              animations: 'disabled',
+              timeout: 3000,
+            });
+            shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
+          } catch {
+            shotBase64 = '';
           }
-          window.scrollTo(0, 0);
-          await new Promise((r) => setTimeout(r, 150));
-          return Math.min(Math.max(getMaxH(), 900), 7500);
-        }, fastPreviewOnly);
+        }
+      } else {
+        try {
+          await page.evaluate(async () => {
+            document.querySelectorAll('svg').forEach((svg) => {
+              try { (svg as SVGSVGElement).pauseAnimations?.(); } catch {}
+            });
+            document.querySelectorAll('img').forEach((img) => {
+              img.setAttribute('loading', 'eager');
+              const lazySrc =
+                img.getAttribute('data-src') ||
+                img.getAttribute('data-lazy-src') ||
+                img.getAttribute('data-original');
+              if (lazySrc && (!img.getAttribute('src') || img.getAttribute('src')!.startsWith('data:'))) {
+                img.setAttribute('src', lazySrc);
+              }
+            });
+            const getMaxH = () => Math.max(
+              document.documentElement.scrollHeight,
+              document.body?.scrollHeight || 0,
+              document.querySelector('main')?.scrollHeight || 0
+            );
+            const h1 = Math.min(getMaxH(), 7500);
+            for (let y = 0; y <= h1; y += 850) {
+              window.scrollTo(0, y);
+              await new Promise((r) => setTimeout(r, 110));
+            }
+            window.scrollTo(0, 0);
+            await Promise.all(
+              Array.from(document.querySelectorAll('img')).slice(0, 45).map((img) =>
+                img.complete
+                  ? Promise.resolve()
+                  : new Promise((r) => {
+                      img.onload = r;
+                      img.onerror = r;
+                      setTimeout(r, 1000);
+                    })
+              )
+            );
+          });
 
-        const useFullPage = !fastPreviewOnly;
-        if (fastPreviewOnly && viewports.length > 0) {
-          shotBase64 = "";
-        } else {
           const shot = await page.screenshot({
             type: 'jpeg',
-            quality: useFullPage ? 50 : 58,
-            fullPage: useFullPage,
+            quality: 50,
+            fullPage: true,
             animations: 'disabled',
-            timeout: useFullPage ? 9000 : 2500,
+            timeout: 9000,
           });
           shotBase64 = `data:image/jpeg;base64,${shot.toString('base64')}`;
-        }
-      } catch (shotErr) {
-        console.warn('⚠️ Full-height fallback triggered:', shotErr);
-        try {
-          await page.setViewportSize({ width: vp.width, height: vp.height });
-          const fallbackShot = await page.screenshot({ type: 'jpeg', quality: 58, fullPage: false, animations: 'disabled', timeout: 2000 });
-          shotBase64 = `data:image/jpeg;base64,${fallbackShot.toString('base64')}`;
         } catch {
-          shotBase64 = '';
+          try {
+            const fallbackShot = await page.screenshot({
+              type: 'jpeg',
+              quality: 58,
+              fullPage: false,
+              animations: 'disabled',
+              timeout: 2500,
+            });
+            shotBase64 = `data:image/jpeg;base64,${fallbackShot.toString('base64')}`;
+          } catch {
+            shotBase64 = '';
+          }
         }
       }
 
