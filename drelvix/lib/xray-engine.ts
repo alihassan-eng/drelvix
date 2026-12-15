@@ -98,6 +98,7 @@ function rankBusinessPages(urls: string[], originUrl: string): string[] {
   });
 }
 export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Promise<XrayTelemetry> {
+  const scanStartTime = Date.now();
   const targetUrl = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
   const parsedUrl = new URL(targetUrl);
   const originUrl = parsedUrl.origin;
@@ -481,6 +482,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
       await page.setViewportSize({ width: 390, height: 844 });
 
       for (const subUrl of targetSubPages) {
+        if (Date.now() - scanStartTime > 24000) break;
         let subConsoleErrors = 0;
         const onSubErr = () => {
           subConsoleErrors++;
@@ -488,7 +490,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE'): Pr
         page.on('pageerror', onSubErr);
 
         try {
-          const subRes = await page.goto(subUrl, { waitUntil: 'domcontentloaded', timeout: 12000 });
+          const subRes = await page.goto(subUrl, { waitUntil: 'domcontentloaded', timeout: 6000 });
           await page.waitForTimeout(200);
 
           const subAudit = await page.evaluate(() => {
