@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { HeroScanForm } from '../components/HeroScanForm';
-const DrelvixEngineRig = dynamic(() => import('../components/DrelvixEngineRig').then((m) => m.DrelvixEngineRig));
-import dynamic from 'next/dynamic';
-const SocialTicker = dynamic(() => import('../components/SocialTicker').then((m) => m.SocialTicker));
+import { DrelvixEngineRig } from '../components/DrelvixEngineRig';
+import { SocialTicker } from '../components/SocialTicker';
 
 const DIAGNOSTIC_BAYS = [
   {
