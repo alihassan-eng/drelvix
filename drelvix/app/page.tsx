@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { HeroScanForm } from '../components/HeroScanForm';
 import { DrelvixEngineRig } from '../components/DrelvixEngineRig';
-import { SocialTicker } from '../components/SocialTicker';
+import dynamic from 'next/dynamic';
+const SocialTicker = dynamic(() => import('../components/SocialTicker').then((m) => m.SocialTicker));
 
 const DIAGNOSTIC_BAYS = [
   {
@@ -82,8 +83,7 @@ export default function HomePage() {
                 <p className="mt-2 text-xs leading-relaxed text-slate-400">
                   Every frontend, mobile UI, checkout &amp; security bug caught by Drelvix patched directly via clean PR.
                 </p>
-                <Link
-                  href="/contact?plan=bug-fix-499"
+                <Link prefetch={false} href="/contact?plan=bug-fix-499"
                   style={{ backgroundColor: '#38BDF8', color: '#020617' }}
                   className="mt-4 block w-full rounded-lg py-2.5 text-center text-xs font-extrabold transition hover:opacity-90"
                 >
@@ -99,8 +99,7 @@ export default function HomePage() {
                 <p className="mt-2 text-xs leading-relaxed text-slate-400">
                   Continuous frontend &amp; checkout watch with Slack/WhatsApp alerts plus ongoing engineering care.
                 </p>
-                <Link
-                  href="/contact?plan=guard-799"
+                <Link prefetch={false} href="/contact?plan=guard-799"
                   className="mt-4 block w-full rounded-lg border border-sky-500/40 bg-sky-500/10 py-2.5 text-center text-xs font-bold text-sky-300 transition hover:bg-sky-500/20"
                 >
                   Start 24/7 Guard →
@@ -161,7 +160,7 @@ export default function HomePage() {
                 Fix it with your team, or hand it to ours
               </h2>
             </div>
-            <Link href="/nda" className="font-mono text-xs font-semibold text-sky-400 underline hover:text-sky-300">
+            <Link prefetch={false} href="/nda" className="font-mono text-xs font-semibold text-sky-400 underline hover:text-sky-300">
               READ MUTUAL NDA →
             </Link>
           </div>
@@ -225,8 +224,7 @@ export default function HomePage() {
                   <li>✓ Protected by Mutual NDA &amp; Liability Cap</li>
                 </ul>
               </div>
-              <Link
-                href="/contact?plan=bug-fix-499"
+              <Link prefetch={false} href="/contact?plan=bug-fix-499"
                 style={{ backgroundColor: '#38BDF8', color: '#020617' }}
                 className="mt-6 block w-full rounded-lg py-3 text-center text-xs font-extrabold shadow-lg transition hover:opacity-90"
               >
@@ -256,8 +254,7 @@ export default function HomePage() {
                   <li>✓ Ongoing bug fixes &amp; full frontend maintenance</li>
                 </ul>
               </div>
-              <Link
-                href="/contact?plan=guard-799"
+              <Link prefetch={false} href="/contact?plan=guard-799"
                 style={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#FFFFFF' }}
                 className="mt-6 block w-full rounded-lg border py-3 text-center text-xs font-bold transition hover:border-sky-400"
               >

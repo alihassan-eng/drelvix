@@ -5,8 +5,8 @@ import { TopHeader } from '@/components/TopHeader';
 import { Footer } from '@/components/Footer';
 import { CacheCleaner } from '@/components/CacheCleaner';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
-const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Drelvix — 24/7 Frontend, Mobile & Runtime Guard',
