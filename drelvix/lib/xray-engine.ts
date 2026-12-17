@@ -467,7 +467,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
               document.body?.scrollHeight || 0,
               document.querySelector('main')?.scrollHeight || 0
             );
-            const h1 = Math.min(getMaxH(), 7500);
+            const h1 = Math.min(getMaxH(), 3200);
             for (let y = 0; y <= h1; y += 850) {
               window.scrollTo(0, y);
               await new Promise((r) => setTimeout(r, 110));
@@ -498,7 +498,7 @@ export async function runXrayScan(rawUrl: string, mode: ScanMode = 'SINGLE', fas
           try {
             const fallbackShot = await page.screenshot({
               type: 'jpeg',
-              quality: 58,
+              quality: 46,
               fullPage: false,
               animations: 'disabled',
               timeout: 2500,
